@@ -4,7 +4,7 @@ import type { BreakWarning } from '../../domain/breakWarnings'
 import { formatMinutes, formatDateFi } from '../../domain/dates'
 import type { AbsenceCategory, AppointmentStatus, TimeRange } from '../../domain/types'
 
-const range = (r: TimeRange) => `${formatMinutes(r.startMinutes)}–${formatMinutes(r.endMinutes)}`
+export const range = (r: TimeRange) => `${formatMinutes(r.startMinutes)}–${formatMinutes(r.endMinutes)}`
 
 export const ABSENCE_LABEL: Record<AbsenceCategory, string> = {
   sick: 'Sairauspoissaolo',
@@ -71,7 +71,7 @@ export function reasonMessage(reason: UnavailableReason, data: SchedulingData): 
   }
 }
 
-const durationFi = (minutes: number) => {
+export const durationFi = (minutes: number) => {
   const h = Math.floor(minutes / 60)
   const m = minutes % 60
   return [h > 0 ? `${h} h` : '', m > 0 ? `${m} min` : ''].filter(Boolean).join(' ')
@@ -97,6 +97,21 @@ export function absenceSavedDetail(affected: number, audience: 'employee' | 'sup
   return audience === 'employee' ? `${effect} Sinun ei tarvitse etsiä sijaista itse.` : effect
 }
 
+/** Wording for the confirmation dialog shown before an absence is saved. */
+export function absenceConfirmationText(affected: number) {
+  const count =
+    affected === 0
+      ? 'Ei vaikutusta käynteihin'
+      : affected === 1
+        ? '1 käynti tarvitsee sijaisen'
+        : `${affected} käyntiä tarvitsee sijaisen`
+  const description =
+    affected === 0
+      ? 'Poissaolo ei vaikuta yhteenkään käyntiin.'
+      : 'Sijaisjärjestelyt käynnistyvät automaattisesti: sopiville työntekijöille lähetetään sijaispyynnöt.'
+  return { count, description }
+}
+
 export function absenceProblemMessage(problem: AbsenceProblem): string {
   switch (problem.code) {
     case 'unknown-employee':
@@ -105,6 +120,8 @@ export function absenceProblemMessage(problem: AbsenceProblem): string {
       return 'Valitse alkamis- ja päättymispäivä. Päättymispäivä ei voi olla ennen alkamispäivää.'
     case 'in-past':
       return 'Poissaolo voi alkaa aikaisintaan tänään.'
+    case 'same-day-not-allowed':
+      return 'Poissaoloa ei voi ilmoittaa samalle päivälle. Ilmoita äkillisestä poissaolosta soittamalla esihenkilöllesi.'
     case 'invalid-time-range':
       return 'Päättymisajan on oltava alkamisajan jälkeen.'
     case 'overlapping-absence':

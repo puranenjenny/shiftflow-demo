@@ -1,4 +1,6 @@
 import { formatDateFi, formatMinutes } from "../../domain/dates";
+import { caseStateOf, currentCase, retryCandidateIds } from "../../domain/replacementRequests";
+import type { CaseState } from "../../domain/replacementRequests";
 import { findSubstitutes } from "../../domain/substitutes";
 import { useApp } from "../../state/AppContext";
 import type { UnavailableReason } from "../../domain/availability";
@@ -7,6 +9,19 @@ import {
   relevantReasons,
   warningMessage,
 } from "../calendar/messages";
+import {
+  CLOSE_REASON_LABEL,
+  REQUEST_STATUS_ICON,
+  REQUEST_STATUS_LABEL,
+} from "../calendar/requestMessages";
+
+const CASE_STATUS: Record<CaseState, { icon: string; label: string }> = {
+  pending: { icon: "⏳", label: "Sijaispyynnöt lähetetty" },
+  unresolved: { icon: "⚠", label: "Tarvitsee sijaisen" },
+  resolved: { icon: "✓", label: "Sijainen vahvistettu" },
+};
+
+const CASE_ORDER: Record<CaseState, number> = { unresolved: 0, pending: 1, resolved: 2 };
 
 /** Someone absent on a day off is listed with just those two causes; others use the normal filter. */
 function unavailableReasons(reasons: UnavailableReason[]): UnavailableReason[] {
@@ -20,12 +35,16 @@ function unavailableReasons(reasons: UnavailableReason[]): UnavailableReason[] {
 
 /** Supervisor overview of appointments that need a substitute, with ranked candidates computed live on every render. */
 export function SubstitutePanel() {
-  const { state } = useApp();
+  const { state, dispatch } = useApp();
   const { data } = state;
-  const needing = data.appointments
-    .filter((a) => a.status === "needs-substitute")
+  const cases = data.appointments
+    .map((a) => ({ a, caseState: caseStateOf(data, a) }))
+    .filter((c): c is { a: typeof c.a; caseState: CaseState } => c.caseState !== null)
     .sort(
-      (a, b) => a.date.localeCompare(b.date) || a.startMinutes - b.startMinutes,
+      (x, y) =>
+        CASE_ORDER[x.caseState] - CASE_ORDER[y.caseState] ||
+        x.a.date.localeCompare(y.a.date) ||
+        x.a.startMinutes - y.a.startMinutes,
     );
 
   return (
@@ -36,21 +55,26 @@ export function SubstitutePanel() {
       <p className="hint">
         Varausaste kertoo, kuinka suuri osa työajasta on jo varattu käynneille.
       </p>
-      {needing.length === 0 ? (
+      {cases.length === 0 ? (
         <p className="hint">Ei käyntejä, jotka tarvitsevat sijaisen.</p>
       ) : (
         <ul className="substitute-list">
-          {needing.map((a) => {
+          {cases.map(({ a, caseState }) => {
             const customer = data.customers.find((c) => c.id === a.customerId);
             const absent = data.employees.find((e) => e.id === a.employeeId);
-            const { candidates, dayOff, unavailable } = findSubstitutes(
-              data,
-              a,
-            );
+            const requests = currentCase(data.replacementRequests, a.id);
+            const resolved = caseState === "resolved";
+            const originalId = requests[0]?.originalEmployeeId ?? a.employeeId;
+            const original = data.employees.find((e) => e.id === originalId);
+            const retryable = retryCandidateIds(data, a).length;
+            const { candidates, dayOff, unavailable } = resolved
+              ? { candidates: [], dayOff: [], unavailable: [] }
+              : findSubstitutes(data, a);
+            const status = CASE_STATUS[caseState];
             return (
               <li
                 key={a.id}
-                className="substitute-item"
+                className={`substitute-item substitute-${caseState}`}
                 aria-labelledby={`sub-${a.id}`}
               >
                 <div className="substitute-card-header">
@@ -60,12 +84,13 @@ export function SubstitutePanel() {
                       {formatMinutes(a.endMinutes)}
                     </span>
                     <span className="substitute-status">
-                      <span aria-hidden="true">⚠ </span>Tarvitsee sijaisen
+                      <span aria-hidden="true">{status.icon} </span>
+                      {status.label}
                     </span>
                   </div>
                   <h4 id={`sub-${a.id}`}>{customer?.name}</h4>
                   <p className="hint">
-                    {customer?.district} · poissa: {absent?.name}
+                    {customer?.district} · poissa: {resolved ? original?.name : absent?.name}
                   </p>
                   {customer && (
                     <p className="hint">
@@ -73,13 +98,84 @@ export function SubstitutePanel() {
                     </p>
                   )}
                 </div>
-                {candidates.length === 0 ? (
+                {resolved && (
+                  <p className="request-feedback">
+                    <span aria-hidden="true">✓ </span>
+                    Sijainen: <strong>{absent?.name}</strong> · {absent?.phone}
+                  </p>
+                )}
+                {requests.length > 0 && (
+                  <>
+                    <h5>Sijaispyynnöt</h5>
+                    <ul className="contact-list" aria-label="Sijaispyyntöjen tilat">
+                      {requests.map((r) => (
+                        <li key={r.id}>
+                          <div className="candidate-head">
+                            <span>
+                              <strong>
+                                {data.employees.find((e) => e.id === r.candidateEmployeeId)?.name}
+                              </strong>
+                            </span>
+                            <span className={`request-badge request-${r.status}`}>
+                              <span aria-hidden="true">{REQUEST_STATUS_ICON[r.status]} </span>
+                              {REQUEST_STATUS_LABEL[r.status]}
+                            </span>
+                          </div>
+                          {r.closeReason && (
+                            <div className="hint">{CLOSE_REASON_LABEL[r.closeReason]}</div>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {caseState === "pending" && (
+                  <div className="details-actions">
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={() =>
+                        dispatch({
+                          type: "cancel-requests",
+                          appointmentId: a.id,
+                          now: new Date().toISOString(),
+                        })
+                      }
+                    >
+                      Peruuta sijaispyynnöt
+                    </button>
+                  </div>
+                )}
+                {caseState === "unresolved" && retryable > 0 && (
+                  <div className="details-actions">
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() =>
+                        dispatch({
+                          type: "retry-requests",
+                          appointmentId: a.id,
+                          now: new Date().toISOString(),
+                        })
+                      }
+                    >
+                      Lähetä pyynnöt uudelleen
+                    </button>
+                  </div>
+                )}
+                {caseState === "unresolved" && retryable === 0 && candidates.length > 0 && (
+                  <p className="hint">
+                    Kaikki sopivat sijaiset ovat jo hylänneet pyynnön. Voit
+                    muokata käyntiä tai ottaa yhteyttä manuaalisesti.
+                  </p>
+                )}
+                {caseState === "unresolved" && candidates.length === 0 ? (
                   <p className="form-errors">
                     <span aria-hidden="true">✕ </span>
                     Ei sopivaa sijaista. Tarkista syyt alta ja järjestä
                     sijaisuus manuaalisesti tai siirrä käynti tarvittaessa.
                   </p>
-                ) : (
+                ) : caseState === "unresolved" ? (
                   <>
                     <h5>Sopivat sijaiset</h5>
                     <ol
@@ -118,7 +214,7 @@ export function SubstitutePanel() {
                       ))}
                     </ol>
                   </>
-                )}
+                ) : null}
                 {dayOff.length > 0 && (
                   <>
                     <h5>Vapaapäivä</h5>

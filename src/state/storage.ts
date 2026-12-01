@@ -4,7 +4,7 @@ import type { AppState, StoredLoad } from './appState'
 export const STORAGE_KEY = 'shiftflow-demo:v1'
 
 /** Bump when the persisted shape or the seed rules change; older saves are replaced by fresh demo data. */
-export const STORAGE_VERSION = 6
+export const STORAGE_VERSION = 7
 
 interface StoredState {
   version: typeof STORAGE_VERSION
@@ -31,6 +31,19 @@ function isAppointment(value: unknown): boolean {
   )
 }
 
+function isRequest(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false
+  const r = value as Record<string, unknown>
+  return (
+    typeof r.id === 'string' &&
+    typeof r.caseId === 'string' &&
+    typeof r.appointmentId === 'string' &&
+    typeof r.candidateEmployeeId === 'string' &&
+    typeof r.originalEmployeeId === 'string' &&
+    typeof r.status === 'string'
+  )
+}
+
 /** Structural check only; it guards against corrupt or hand-edited storage, not against every logic error. */
 function isAppState(value: unknown): value is AppState {
   if (typeof value !== 'object' || value === null) return false
@@ -39,6 +52,7 @@ function isAppState(value: unknown): value is AppState {
   if (typeof data !== 'object' || data === null) return false
   if (!DATA_KEYS.every((key) => isObjectArray(data[key]))) return false
   if (!(data.appointments as unknown[]).every(isAppointment)) return false
+  if (!(data.replacementRequests as unknown[]).every(isRequest)) return false
   const employees = data.employees as { id?: unknown }[]
   return (
     employees.length > 0 &&

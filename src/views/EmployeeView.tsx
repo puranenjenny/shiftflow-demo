@@ -1,5 +1,6 @@
 import { AbsenceForm } from '../components/absences/AbsenceForm'
 import { AbsenceList } from '../components/absences/AbsenceList'
+import { RequestList } from '../components/absences/RequestList'
 import { CalendarPanel } from '../components/calendar/CalendarPanel'
 import { useApp } from '../state/AppContext'
 
@@ -23,6 +24,9 @@ export function EmployeeView() {
             </option>
           ))}
         </select>
+      </div>
+      <div className="absence-section">
+        <RequestList employeeId={state.selectedEmployeeId} />
       </div>
       <CalendarPanel key={state.selectedEmployeeId} fixedEmployeeId={state.selectedEmployeeId} />
       <div className="absence-section absence-columns">

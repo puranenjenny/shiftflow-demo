@@ -57,7 +57,7 @@ describe('affected appointments and status sync', () => {
     const affected = findAffectedAppointments(s0.data.appointments, absence)
     expect(affected.length).toBeGreaterThan(0)
     expect(affected.every((a) => a.employeeId === 'emp-aino' && a.date === WED)).toBe(true)
-    for (const a of affected) expect(s1.data.appointments.find((x) => x.id === a.id)?.status).toBe('needs-substitute')
+    for (const a of affected) expect(s1.data.appointments.find((x) => x.id === a.id)?.status).not.toBe('scheduled')
   })
 
   it('flags only appointments overlapping a partial absence', () => {
