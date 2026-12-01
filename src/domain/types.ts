@@ -1,0 +1,83 @@
+/** ISO calendar date, e.g. "2026-03-02". */
+export type IsoDate = string
+
+/** Minutes since midnight (0–1440). */
+export type Minutes = number
+
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6 // 0 = Monday … 6 = Sunday
+
+export type District = 'Kallio' | 'Kamppi' | 'Pasila' | 'Herttoniemi' | 'Munkkiniemi' | 'Vuosaari'
+
+export interface TimeRange {
+  startMinutes: Minutes
+  endMinutes: Minutes
+}
+
+/** Working hours for one weekday; weekdays without an entry are days off. */
+export interface WorkingHours extends TimeRange {
+  weekday: Weekday
+}
+
+export interface Employee {
+  id: string
+  name: string
+  role: string
+  workingHours: WorkingHours[]
+  /** Optional daily break (e.g. lunch). Never consumed by travel time. */
+  breakWindow?: TimeRange
+}
+
+export interface Customer {
+  id: string
+  name: string
+  address: string
+  /** All demo customers are in Helsinki. */
+  district: District
+}
+
+export type AppointmentStatus =
+  | 'scheduled' // assigned and confirmed
+  | 'needs-substitute' // assigned employee is unavailable, no replacement yet
+  | 'replacement-requested' // broadcast request is pending
+  | 'cancelled'
+
+export interface CleaningAppointment extends TimeRange {
+  id: string
+  customerId: string
+  employeeId: string
+  date: IsoDate
+  service: string
+  status: AppointmentStatus
+  notes?: string
+}
+
+/** Absence over one or more days; without a time range it covers whole days. */
+export interface EmployeeAbsence {
+  id: string
+  employeeId: string
+  startDate: IsoDate
+  endDate: IsoDate
+  /** Present for partial-day absences. */
+  timeRange?: TimeRange
+  reason: string
+}
+
+export type ReplacementRequestStatus =
+  | 'pending'
+  | 'accepted'
+  | 'declined'
+  | 'cancelled' // cancelled by supervisor
+  | 'filled' // another employee accepted first
+  | 'expired' // revalidation failed or appointment changed
+
+/** One request per (appointment, candidate); a broadcast shares `appointmentId`. */
+export interface ReplacementRequest {
+  id: string
+  appointmentId: string
+  candidateEmployeeId: string
+  originalEmployeeId: string
+  status: ReplacementRequestStatus
+  createdAt: string
+  respondedAt?: string
+  note?: string
+}

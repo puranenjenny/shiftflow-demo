@@ -1,0 +1,205 @@
+:root {
+  --bg: #f5f7f9;
+  --surface: #ffffff;
+  --text: #1b2733;
+  --muted: #4a5a68;
+  --primary: #0b5c7a;
+  --primary-contrast: #ffffff;
+  --border: #c5d0d9;
+  --focus: #b35c00;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -999px;
+  top: 0;
+  background: var(--surface);
+  padding: 0.5rem 1rem;
+  z-index: 10;
+}
+
+.skip-link:focus {
+  left: 0;
+}
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 0.75rem 1.5rem;
+  background: var(--primary);
+  color: var(--primary-contrast);
+}
+
+.app-title {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.role-switcher {
+  display: inline-flex;
+  border: 2px solid var(--primary-contrast);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.role-button {
+  padding: 0.5rem 1rem;
+  font: inherit;
+  border: 0;
+  background: transparent;
+  color: var(--primary-contrast);
+  cursor: pointer;
+}
+
+.role-button[aria-pressed='true'] {
+  background: var(--primary-contrast);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.role-button[aria-pressed='true']::before {
+  content: '✓ ';
+}
+
+.secondary-button {
+  padding: 0.5rem 1rem;
+  font: inherit;
+  border: 2px solid var(--primary-contrast);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--primary-contrast);
+  cursor: pointer;
+}
+
+.confirm-dialog {
+  max-width: 28rem;
+  padding: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  color: var(--text);
+  background: var(--surface);
+}
+
+.confirm-dialog::backdrop {
+  background: rgba(27, 39, 51, 0.6);
+}
+
+.confirm-dialog h2 {
+  margin-top: 0;
+  font-size: 1.25rem;
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: flex-end;
+}
+
+.dialog-actions button {
+  padding: 0.5rem 1rem;
+  font: inherit;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.danger-button {
+  border: 2px solid #8a1c1c;
+  background: #8a1c1c;
+  color: #ffffff;
+}
+
+.cancel-button {
+  border: 2px solid var(--primary);
+  background: var(--surface);
+  color: var(--primary);
+}
+
+main {
+  flex: 1;
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+main:focus {
+  outline: none;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 20rem;
+  margin-bottom: 1rem;
+}
+
+.field select {
+  padding: 0.5rem;
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  background: var(--surface);
+}
+
+.placeholder {
+  padding: 1rem;
+  border: 2px dashed var(--border);
+  border-radius: 0.5rem;
+  color: var(--muted);
+  background: var(--surface);
+}
+
+.app-footer {
+  padding: 1rem 1.5rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 1rem 1.5rem 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--muted);
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.notice p {
+  margin: 0;
+}
