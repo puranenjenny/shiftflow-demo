@@ -1,8 +1,8 @@
-﻿import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { appReducer, createInitialState, resolveInitialState } from './appState'
 import { addDays, startOfWeek, weekdayOf } from '../domain/dates'
 import { createSeedData } from '../domain/seedData'
-import { loadState, saveState, STORAGE_KEY } from './storage'
+import { loadState, saveState, STORAGE_KEY, STORAGE_VERSION } from './storage'
 
 function memoryStorage(initial: Record<string, string> = {}): Storage {
   const store = new Map(Object.entries(initial))
@@ -56,12 +56,17 @@ describe('storage', () => {
     expect(bad('{not json')).toEqual({ status: 'invalid' })
     expect(bad('null')).toEqual({ status: 'invalid' })
     expect(bad('{"version":99}')).toEqual({ status: 'invalid' })
-    expect(bad('{"version":1,"state":{"data":{"employees":[]}}}')).toEqual({ status: 'invalid' })
+    expect(bad('{"version":2,"state":{"data":{"employees":[]}}}')).toEqual({ status: 'invalid' })
+  })
+
+  it('treats saves from an older storage version as outdated', () => {
+    const old = JSON.stringify({ version: 1, state: createInitialState('2026-03-04') })
+    expect(loadState(memoryStorage({ [STORAGE_KEY]: old }))).toEqual({ status: 'outdated' })
   })
 
   it('rejects structurally broken state', () => {
     const good = createInitialState('2026-03-04')
-    const wrap = (s: unknown) => JSON.stringify({ version: 1, state: s })
+    const wrap = (s: unknown) => JSON.stringify({ version: STORAGE_VERSION, state: s })
     const bad = (s: unknown) => loadState(memoryStorage({ [STORAGE_KEY]: wrap(s) })).status
     expect(bad({ ...good, weekStart: 'yesterday' })).toBe('invalid')
     expect(bad({ ...good, weekStart: '2026-03-04' })).toBe('invalid') // not a Monday
@@ -127,6 +132,13 @@ describe('resolveInitialState', () => {
     expect(state.data).toEqual(createSeedData(week))
   })
 
+  it('restores demo data and tells the user when the save is from an older version', () => {
+    const old = loadState(memoryStorage({ [STORAGE_KEY]: JSON.stringify({ version: 1, state: {} }) }))
+    const state = resolveInitialState(old, week)
+    expect(state.notice).toBe('storage-outdated')
+    expect(state.data).toEqual(createSeedData(week))
+  })
+
   it('reset always generates data for the current week', () => {
     const stale = createInitialState('2026-03-04')
     const reset = appReducer({ ...stale, notice: 'week-refreshed' }, { type: 'reset-demo', today: '2027-01-02' })
@@ -143,5 +155,49 @@ describe('resolveInitialState', () => {
       expect(data.absences.map((a) => weekdayOf(a.startDate))).toEqual([2])
       expect(data.appointments.every((a) => startOfWeek(a.date) === startOfWeek(today))).toBe(true)
     }
+  })
+})
+
+describe('create-appointment', () => {
+  const today = '2026-03-04'
+  const monday = '2026-03-02'
+  const valid = {
+    id: 'apt-new-1',
+    customerId: 'cus-pasila',
+    employeeId: 'emp-aino',
+    date: monday,
+    startMinutes: 7 * 60,
+    endMinutes: 8 * 60,
+    service: 'Siivouskäynti',
+    status: 'scheduled' as const,
+  }
+
+  it('adds a valid appointment and persists it through storage', () => {
+    const s0 = createInitialState(today)
+    const free = { ...valid, date: addDays(monday, 4), startMinutes: 13 * 60, endMinutes: 14 * 60 }
+    const clash = s0.data.appointments.find((a) => a.employeeId === free.employeeId && a.date === free.date)
+    const candidate = clash ? { ...free, employeeId: 'emp-aino', startMinutes: 14 * 60, endMinutes: 14 * 60 + 30 } : free
+    const s1 = appReducer(s0, { type: 'create-appointment', appointment: candidate })
+    if (s1 === s0) throw new Error('expected the appointment to be accepted')
+    expect(s1.data.appointments).toHaveLength(s0.data.appointments.length + 1)
+    const storage = memoryStorage()
+    saveState(s1, storage)
+    const reloaded = resolveInitialState(loadState(storage), today)
+    expect(reloaded.data.appointments.some((a) => a.id === candidate.id)).toBe(true)
+  })
+
+  it('rejects an invalid appointment and duplicate ids without changing state', () => {
+    const s0 = createInitialState(today)
+    const outside = { ...valid, startMinutes: 3 * 60, endMinutes: 4 * 60 }
+    expect(appReducer(s0, { type: 'create-appointment', appointment: outside })).toBe(s0)
+    const existing = s0.data.appointments[0]!
+    expect(appReducer(s0, { type: 'create-appointment', appointment: { ...valid, id: existing.id } })).toBe(s0)
+  })
+
+  it('treats storage with malformed appointments as invalid', () => {
+    const s = createInitialState(today)
+    const broken = { ...s, data: { ...s.data, appointments: [{ id: 'x' }] } }
+    const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify(broken) })
+    expect(loadState(storage).status).toBe('invalid')
   })
 })

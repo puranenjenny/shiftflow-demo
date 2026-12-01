@@ -5,7 +5,7 @@ Cleaning workforce scheduling and automated substitute management demo.
 A small browser-based demo that helps a supervisor schedule cleaning appointments and find substitutes when an employee is unexpectedly unavailable. The interface is in Finnish; code and technical documentation are in English. All data is fictional, and this is not an official commercial product.
 
 ## Status
-Phase 1 (setup, data models, seed data, layout) is complete. The calendar, substitute matching and messaging workflow are planned for later phases; see [CLAUDE.md](CLAUDE.md) for requirements, business rules and phases.
+Phases 1–2 are implemented: setup, seed data, supervisor calendar (agenda-style daily and weekly views, employee filter, appointment details), appointment creation with availability validation (working hours, breaks, absences, overlaps, travel buffers) and a read-only employee calendar. Absences, substitute matching and messaging are planned for later phases; see [CLAUDE.md](CLAUDE.md) for requirements, business rules and phases.
 
 ## Tech stack
 React, TypeScript (strict), Vite, plain CSS, localStorage, Vitest, ESLint. No backend.

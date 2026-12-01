@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createSeedData } from './seedData'
-import { addDays, startOfWeek, weekdayOf } from './dates'
+import { addDays, hm, startOfWeek, weekdayOf } from './dates'
+import { checkAllEmployees, checkEmployeeAvailability } from './availability'
 
 describe('dates', () => {
   it('computes Monday-based weeks', () => {
@@ -56,4 +57,37 @@ describe('createSeedData', () => {
       }
     }
   })
+})
+
+describe('seed data against the scheduling rules', () => {
+  // Includes a year boundary and a weekend.
+  for (const today of ['2026-03-04', '2026-12-31', '2027-01-03', '2028-02-29']) {
+    const d = createSeedData(today)
+    const wednesday = addDays(startOfWeek(today), 2)
+
+    it(`has no rule violations in ${today}`, () => {
+      for (const a of d.appointments) {
+        const reasons = checkEmployeeAvailability(d, a, { ignoreAppointmentId: a.id })
+        expect(reasons, a.id).toEqual([])
+      }
+    })
+
+    it(`keeps the substitute scenarios in ${today}`, () => {
+      const asProposal = (id: string) => {
+        const a = d.appointments.find((x) => x.id === id)!
+        return { customerId: a.customerId, date: a.date, startMinutes: a.startMinutes, endMinutes: a.endMinutes }
+      }
+      const free = (id: string) => {
+        const a = d.appointments.find((x) => x.id === id)!
+        return checkAllEmployees(d, asProposal(id), { ignoreAppointmentId: id })
+          .filter((r) => r.employee.id !== a.employeeId && r.reasons.length === 0)
+          .map((r) => r.employee.id)
+      }
+      const wed = d.appointments.filter((a) => a.date === wednesday)
+      const morning = wed.find((a) => a.employeeId === 'emp-aino' && a.startMinutes === hm(8))!
+      const vuosaari = wed.find((a) => a.startMinutes === hm(13) && a.endMinutes === hm(15) && a.employeeId !== 'emp-sari')
+      expect(free(morning.id).length).toBeGreaterThanOrEqual(2)
+      if (vuosaari) expect(free(vuosaari.id)).toEqual([])
+    })
+  }
 })

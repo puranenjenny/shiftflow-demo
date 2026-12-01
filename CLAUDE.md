@@ -22,15 +22,17 @@ Employee: choose a fictional employee, personal daily/weekly calendar, appointme
 Messaging goes through a `MessagingService` abstraction. Messages and employee responses are simulated within a single browser (shared localStorage); there is no real delivery.
 
 ## Business rules (final)
-1. Intervals are half-open. An employee is available for an appointment when it (plus travel buffers) lies inside working hours and avoids the employee's break window, absences and other appointments.
+1. Intervals are half-open. An employee is available for an appointment when it lies inside working hours and avoids the employee's break window, absences and other appointments, and when required travel time between same-day neighbouring appointments is satisfied (rules 3–4). The minimum appointment length is 30 minutes. All checks live in `src/domain/availability.ts` (single source of truth, reused for matching and acceptance).
 2. Absences are full-day or time-ranged and may span days. A non-cancelled appointment that overlaps an absence, even partially, is affected as a whole.
-3. Travel buffer (all customers in Helsinki, each with a `district`): same location 0 min, same district 15 min, different districts 30 min. Checked before and after the appointment, configurable, pure, tested, used in creation and substitute matching. Unavailability reasons explain insufficient travel time. These are simplified demo assumptions, not real travel estimates; no maps or routing APIs.
-4. Breaks are an optional per-employee `breakWindow`, handled separately from travel. Travel time must not consume a break.
+3. Travel buffer (all customers in Helsinki, each with a `district`): same location 0 min, same district 15 min, different districts 30 min. Applied only between appointments on the same day, never before the first or after the last one. Configurable (`src/domain/travelRules.ts`), pure, tested, used in creation and substitute matching. Unavailability reasons explain insufficient travel time. These are simplified demo assumptions, not real travel estimates; no maps or routing APIs.
+4. Breaks are an optional per-employee `breakWindow`. The required travel time must fit into one continuous free stretch between the two appointments that overlaps neither a break nor an absence; minutes on both sides of a break are not added together.
 5. Eligible substitutes are ranked by scheduled workload relative to available working hours (lower first), with name as deterministic tie-breaker. Unavailable employees are listed with reasons.
 6. Replacement requests are broadcast to all eligible employees at once. The first valid acceptance wins after revalidating employee availability and appointment status; the appointment is reassigned, all other pending requests for it become `filled` and those employees are informed. No duplicate assignments.
 7. A decline closes only that request. If all are declined (or none are eligible), the supervisor is notified that no substitute was found.
 8. The supervisor can cancel outstanding requests and retry matching when availability changes. Unfilled appointments stay clearly visible in the calendar (text/icon, not colour alone).
 9. Statuses: appointment `scheduled | needs-substitute | replacement-requested | cancelled`; request `pending | accepted | declined | cancelled | filled | expired`.
+10. Approved Phase 2 decisions: minimum appointment length is 30 minutes (`MIN_APPOINTMENT_MINUTES` in `src/domain/availability.ts`); travel buffers are configured only in `src/domain/travelRules.ts`; the default service name is "Siivouskäynti"; a time-range absence applies to every day of a multi-day absence; past dates are allowed when creating appointments (demo). Business thresholds must stay in these two modules, not in components.
+11. Persisted state is versioned (`STORAGE_VERSION` in `src/state/storage.ts`). Bump it whenever the persisted shape or seed rules change; older saves are replaced by fresh demo data with a Finnish notice.
 
 ## Development principles
 - Simple, maintainable architecture: business logic (`src/domain`, pure functions), state (`src/state`), services (`src/services`), UI (`src/components`, `src/views`).
@@ -45,9 +47,9 @@ GitHub Flow with short-lived feature branches; never work on `main`. English, de
 
 ## Phases
 1. Setup, architecture, data models, seed data, layout (done in this branch).
-2. Supervisor calendar and appointment creation with conflict validation.
-   - Follow-up: the weekly calendar is the default view (demo data is week-based and must be visible on weekends too).
-   - Follow-up: employee placeholder wording ("tällä viikolla") is replaced by the real calendar.
+2. Supervisor calendar and appointment creation with conflict validation (implemented, awaiting review).
+   - Decisions: agenda-style layout (chronological cards, no time grid), inline responsive creation panel, weekly view is the default, employee view reuses the calendar read-only.
+   - Seed data: no appointment is absence-affected yet; absences are created in Phase 3.
 3. Absence handling and substitute matching.
    - Follow-up: add seed-scenario tests (multiple substitutes on Wed 08:00–10:00, none on 13:00–15:00, overlap case) together with the matching tests.
    - Follow-up: extend load-time validation if the persisted state grows (e.g. absences, requests).
@@ -55,6 +57,14 @@ GitHub Flow with short-lived feature branches; never work on `main`. English, de
 5. Testing, review, accessibility, documentation, deployment.
    - CI must use Node 22.12+ or 24 (see `engines` in package.json).
    - Manually verify the `/shiftflow-demo/` base path on GitHub Pages.
+   - Manually verify keyboard accessibility with real Tab/Enter/Escape input (calendar, details, creation form) including visible focus indicators.
+   - Manually verify the reset dialog (open, cancel, confirm, focus return, Escape) in the final production build.
+
+## Backlog (future enhancements, not scheduled)
+- More realistic and varied employee schedules, including weekend shifts.
+- Prioritized availability messages that suppress irrelevant conflicts (e.g. lunch break shown on a day off).
+- Suggest the next suitable appointment time based on the requested duration and all availability rules.
+- Selectable alternative time slots that update the appointment form.
 
 Work incrementally; do not start a phase without approval.
 

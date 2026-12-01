@@ -3,8 +3,11 @@ import type { AppState, StoredLoad } from './appState'
 
 export const STORAGE_KEY = 'shiftflow-demo:v1'
 
+/** Bump when the persisted shape or the seed rules change; older saves are replaced by fresh demo data. */
+export const STORAGE_VERSION = 2
+
 interface StoredState {
-  version: 1
+  version: typeof STORAGE_VERSION
   state: AppState
 }
 
@@ -14,6 +17,20 @@ function isObjectArray(value: unknown): boolean {
   return Array.isArray(value) && value.every((item) => typeof item === 'object' && item !== null)
 }
 
+function isAppointment(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false
+  const a = value as Record<string, unknown>
+  return (
+    typeof a.id === 'string' &&
+    typeof a.customerId === 'string' &&
+    typeof a.employeeId === 'string' &&
+    typeof a.date === 'string' &&
+    typeof a.status === 'string' &&
+    Number.isInteger(a.startMinutes) &&
+    Number.isInteger(a.endMinutes)
+  )
+}
+
 /** Structural check only; it guards against corrupt or hand-edited storage, not against every logic error. */
 function isAppState(value: unknown): value is AppState {
   if (typeof value !== 'object' || value === null) return false
@@ -21,6 +38,7 @@ function isAppState(value: unknown): value is AppState {
   const data = s.data as Record<string, unknown> | null | undefined
   if (typeof data !== 'object' || data === null) return false
   if (!DATA_KEYS.every((key) => isObjectArray(data[key]))) return false
+  if (!(data.appointments as unknown[]).every(isAppointment)) return false
   const employees = data.employees as { id?: unknown }[]
   return (
     employees.length > 0 &&
@@ -37,7 +55,8 @@ export function loadState(storage?: Storage): StoredLoad {
     const raw = (storage ?? localStorage).getItem(STORAGE_KEY)
     if (raw === null) return { status: 'missing' }
     const parsed = JSON.parse(raw) as { version?: unknown; state?: unknown } | null
-    if (parsed?.version === 1 && isAppState(parsed.state)) {
+    if (typeof parsed?.version === 'number' && parsed.version < STORAGE_VERSION) return { status: 'outdated' }
+    if (parsed?.version === STORAGE_VERSION && isAppState(parsed.state)) {
       return { status: 'ok', state: { ...parsed.state, notice: null } }
     }
     return { status: 'invalid' }
@@ -47,7 +66,7 @@ export function loadState(storage?: Storage): StoredLoad {
 }
 export function saveState(state: AppState, storage?: Storage): void {
   try {
-    const payload: StoredState = { version: 1, state: { ...state, notice: null } }
+    const payload: StoredState = { version: STORAGE_VERSION, state: { ...state, notice: null } }
     ;(storage ?? localStorage).setItem(STORAGE_KEY, JSON.stringify(payload))
   } catch {
     // Persistence is best-effort in the demo (e.g. private mode, quota).

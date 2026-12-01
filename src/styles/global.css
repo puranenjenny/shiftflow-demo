@@ -147,7 +147,7 @@ body {
 main {
   flex: 1;
   width: 100%;
-  max-width: 72rem;
+  max-width: 96rem;
   margin: 0 auto;
   padding: 1.5rem;
 }

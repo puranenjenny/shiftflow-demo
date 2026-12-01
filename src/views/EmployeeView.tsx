@@ -1,10 +1,9 @@
+import { CalendarPanel } from '../components/calendar/CalendarPanel'
 import { useApp } from '../state/AppContext'
 
 export function EmployeeView() {
   const { state, dispatch } = useApp()
-  const { employees, appointments } = state.data
-  const selected = employees.find((e) => e.id === state.selectedEmployeeId)
-  const ownCount = appointments.filter((a) => a.employeeId === state.selectedEmployeeId).length
+  const { employees } = state.data
 
   return (
     <section aria-labelledby="employee-heading">
@@ -23,14 +22,7 @@ export function EmployeeView() {
           ))}
         </select>
       </div>
-      <p className="placeholder">
-        Henkilökohtainen kalenteri ja sijaispyynnöt lisätään seuraavissa vaiheissa.
-      </p>
-      {selected && (
-        <p>
-          {selected.name}: {ownCount} siivouskäyntiä tällä viikolla.
-        </p>
-      )}
+      <CalendarPanel key={state.selectedEmployeeId} fixedEmployeeId={state.selectedEmployeeId} />
     </section>
   )
 }
