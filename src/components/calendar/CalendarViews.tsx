@@ -20,6 +20,7 @@ export function AppointmentCard({ appointment: a, data, showEmployee, selected, 
   if (a.status === 'needs-substitute') classes.push('appt-unresolved')
   if (a.status === 'cancelled') classes.push('appt-cancelled')
   if (selected) classes.push('appt-selected')
+  const needsSubstitute = a.status === 'needs-substitute' || a.status === 'replacement-requested'
   return (
     <button
       type="button"
@@ -31,7 +32,7 @@ export function AppointmentCard({ appointment: a, data, showEmployee, selected, 
         {formatMinutes(a.startMinutes)}–{formatMinutes(a.endMinutes)}
       </span>
       <span className="appt-customer">{customer?.name ?? 'Tuntematon asiakas'}</span>
-      {showEmployee && employee && <span className="appt-meta">{employee.name}</span>}
+      {showEmployee && employee && !needsSubstitute && <span className="appt-meta">{employee.name}</span>}
       {customer?.district && <span className="appt-meta">{customer.district}</span>}
       <span className="appt-status">
         <span aria-hidden="true">{STATUS_ICON[a.status]} </span>

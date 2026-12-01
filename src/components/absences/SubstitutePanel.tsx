@@ -1,4 +1,4 @@
-import { formatDateFi, formatMinutes } from "../../domain/dates";
+import { AppointmentWhen } from "../calendar/AppointmentWhen";
 import { caseStateOf, currentCase, retryCandidateIds } from "../../domain/replacementRequests";
 import type { CaseState } from "../../domain/replacementRequests";
 import { findSubstitutes } from "../../domain/substitutes";
@@ -80,8 +80,7 @@ export function SubstitutePanel() {
                 <div className="substitute-card-header">
                   <div className="substitute-card-top">
                     <span className="substitute-when">
-                      {formatDateFi(a.date)} {formatMinutes(a.startMinutes)}–
-                      {formatMinutes(a.endMinutes)}
+                      <AppointmentWhen appointment={a} />
                     </span>
                     <span className="substitute-status">
                       <span aria-hidden="true">{status.icon} </span>

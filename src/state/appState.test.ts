@@ -58,7 +58,7 @@ describe('storage', () => {
     expect(bad('{not json')).toEqual({ status: 'invalid' })
     expect(bad('null')).toEqual({ status: 'invalid' })
     expect(bad('{"version":99}')).toEqual({ status: 'invalid' })
-    expect(bad('{"version":7,"state":{"data":{"employees":[]}}}')).toEqual({ status: 'invalid' })
+    expect(bad('{"version":8,"state":{"data":{"employees":[]}}}')).toEqual({ status: 'invalid' })
     expect(bad('{"version":5,"state":{}}')).toEqual({ status: 'outdated' })
   })
 

@@ -80,10 +80,10 @@ export function createSeedData(today: IsoDate): DemoData {
 
   const customers: Customer[] = [
     { id: 'cus-kallio', name: 'Kalliolan Toimistotalo', address: 'Esimerkkikatu 10', phone: '09 XXX 0101', email: 'yhteys.kallio@example.com', district: 'Kallio' },
-    { id: 'cus-kamppi', name: 'Hammaslääkäri Esimerkki', address: 'Mallikuja 4', phone: '09 XXX 0102', email: 'yhteys.kamppi@example.com', district: 'Kamppi' },
+    { id: 'cus-kamppi', name: 'Hammaslääkäriasema Hymykaari', address: 'Mallikuja 4', phone: '09 XXX 0102', email: 'yhteys.kamppi@example.com', district: 'Kamppi' },
     { id: 'cus-pasila', name: 'Asunto Oy Pasilan Piha', address: 'Testitie 22', phone: '09 XXX 0103', email: 'yhteys.pasila@example.com', district: 'Pasila' },
     { id: 'cus-hertsi', name: 'Päiväkoti Satumetsä', address: 'Demopolku 7', phone: '09 XXX 0104', email: 'yhteys.hertsi@example.com', district: 'Herttoniemi' },
-    { id: 'cus-munkki', name: 'Asianajotoimisto Malli', address: 'Näytekatu 15', phone: '09 XXX 0105', email: 'yhteys.munkki@example.com', district: 'Munkkiniemi' },
+    { id: 'cus-munkki', name: 'Asianajotoimisto Lakipolku', address: 'Näytekatu 15', phone: '09 XXX 0105', email: 'yhteys.munkki@example.com', district: 'Munkkiniemi' },
     { id: 'cus-vuosaari', name: 'Kuntosali Voimapiste', address: 'Harjoitustie 3', phone: '09 XXX 0106', email: 'yhteys.vuosaari@example.com', district: 'Vuosaari' },
   ]
 

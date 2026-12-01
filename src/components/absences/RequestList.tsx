@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { formatDateFi, formatMinutes, weekdayName } from '../../domain/dates'
 import { canReconsider, evaluateAcceptance } from '../../domain/replacementRequests'
 import { findSubstitutes } from '../../domain/substitutes'
 import type { ReplacementRequest } from '../../domain/types'
 import { useApp } from '../../state/AppContext'
+import { AppointmentWhen } from '../calendar/AppointmentWhen'
 import { durationFi, warningMessage } from '../calendar/messages'
 import { acceptProblemMessage, CLOSE_REASON_LABEL, REQUEST_STATUS_ICON, REQUEST_STATUS_LABEL } from '../calendar/requestMessages'
 
@@ -50,7 +50,7 @@ export function RequestList({ employeeId }: { employeeId: string }) {
         <div className="request-header">
           <div className="substitute-card-top">
             <span className="substitute-when">
-              {weekdayName(a.date)} {formatDateFi(a.date)} {formatMinutes(a.startMinutes)}–{formatMinutes(a.endMinutes)}
+              <AppointmentWhen appointment={a} />
             </span>
             <span className="substitute-status">
               <span aria-hidden="true">{REQUEST_STATUS_ICON[r.status]} </span>

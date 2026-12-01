@@ -54,8 +54,8 @@ export function parseTime(value: string): Minutes | null {
   return h <= 23 && m <= 59 ? h * 60 + m : null
 }
 
-const WEEKDAYS_FI = ['maanantai', 'tiistai', 'keskiviikko', 'torstai', 'perjantai', 'lauantai', 'sunnuntai']
-const WEEKDAYS_FI_SHORT = ['ma', 'ti', 'ke', 'to', 'pe', 'la', 'su']
+const WEEKDAYS_FI = ['Maanantai', 'Tiistai', 'Keskiviikko', 'Torstai', 'Perjantai', 'Lauantai', 'Sunnuntai']
+const WEEKDAYS_FI_SHORT = ['Ma', 'Ti', 'Ke', 'To', 'Pe', 'La', 'Su']
 
 export function weekdayName(date: IsoDate, short = false): string {
   return (short ? WEEKDAYS_FI_SHORT : WEEKDAYS_FI)[weekdayOf(date)] ?? ''

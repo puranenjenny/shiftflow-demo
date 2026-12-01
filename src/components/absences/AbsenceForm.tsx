@@ -6,12 +6,15 @@ import { addDays, formatDateFi, parseTime, toIsoDate } from '../../domain/dates'
 import type { AbsenceCategory, EmployeeAbsence } from '../../domain/types'
 import { useApp } from '../../state/AppContext'
 import { ConfirmDialog } from '../ConfirmDialog'
+import { TimeSelect } from '../TimeSelect'
 import { ABSENCE_LABEL, absenceConfirmationText, absenceProblemMessage, absenceSavedDetail, range } from '../calendar/messages'
 
 interface Props {
   /** Employee view: the absence is always registered for this employee. Supervisor view: omit. */
   lockedEmployeeId?: string
   audience: 'employee' | 'supervisor'
+  /** Render inside another panel: no own panel chrome, subheading level. */
+  embedded?: boolean
 }
 
 interface Feedback {
@@ -20,7 +23,7 @@ interface Feedback {
 }
 
 /** Shared absence registration form used by both roles. */
-export function AbsenceForm({ lockedEmployeeId, audience }: Props) {
+export function AbsenceForm({ lockedEmployeeId, audience, embedded = false }: Props) {
   const { state, dispatch } = useApp()
   const { data } = state
   const [today] = useState(() => toIsoDate(new Date()))
@@ -86,9 +89,11 @@ export function AbsenceForm({ lockedEmployeeId, audience }: Props) {
   const confirmText = absenceConfirmationText(pending?.affected ?? 0)
   const pendingEmployee = data.employees.find((e) => e.id === pending?.input.employeeId)?.name ?? ''
 
+  const Wrapper = embedded ? 'div' : 'section'
+
   return (
-    <section className="panel" aria-labelledby={id('heading')}>
-      <h3 id={id('heading')}>Ilmoita poissaolo</h3>
+    <Wrapper className={embedded ? undefined : 'panel'} aria-labelledby={id('heading')}>
+      {embedded ? <h4 id={id('heading')}>Ilmoita poissaolo</h4> : <h3 id={id('heading')}>Ilmoita poissaolo</h3>}
       <form onSubmit={submit} noValidate>
         {!lockedEmployeeId && (
           <div className="field">
@@ -138,14 +143,8 @@ export function AbsenceForm({ lockedEmployeeId, audience }: Props) {
         {!fullDay && (
           <>
             <div className="field-row">
-              <div className="field">
-                <label htmlFor={id('start')}>Alkaa klo</label>
-                <input id={id('start')} type="time" step={900} value={start} onChange={(e) => edit(setStart)(e.target.value)} />
-              </div>
-              <div className="field">
-                <label htmlFor={id('end')}>Päättyy klo</label>
-                <input id={id('end')} type="time" step={900} value={end} onChange={(e) => edit(setEnd)(e.target.value)} />
-              </div>
+              <TimeSelect id={id('start')} label="Alkaa klo" value={start} onChange={edit(setStart)} />
+              <TimeSelect id={id('end')} label="Päättyy klo" value={end} onChange={edit(setEnd)} />
             </div>
             <p className="hint">Kellonaika koskee jokaista poissaolopäivää.</p>
           </>
@@ -213,6 +212,6 @@ export function AbsenceForm({ lockedEmployeeId, audience }: Props) {
         onConfirm={confirm}
         onCancel={() => setPending(null)}
       />
-    </section>
+    </Wrapper>
   )
 }
