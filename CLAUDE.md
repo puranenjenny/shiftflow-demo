@@ -1,0 +1,65 @@
+# ShiftFlow – CLAUDE.md
+
+## Project context
+ShiftFlow is a small browser-based demo for scheduling cleaning appointments and handling unexpected employee absences. It is a recruitment assignment (Software Developer Trainee, automation and integrations). Evaluation: usefulness, functionality, clarity, technical quality. Time budget is about 10 hours in total, so a polished, reliable MVP beats extra features.
+
+- Keep the employer anonymous in all files, docs, commits and UI. No real branding; do not imply an official product.
+- Fictional demo data only. No real personal data, credentials or secrets.
+- User-facing text: Finnish. Source code, identifiers, comments, technical docs: English.
+
+## Tech stack
+React, TypeScript (strict), Vite, custom lightweight CSS-grid calendar (FullCalendar's employee-grouped view is premium), plain CSS, localStorage (key `shiftflow-demo:v1`), Vitest, ESLint, GitHub Actions, GitHub Pages. No backend, paid dependencies or external services.
+
+Deployment: project site at `https://puranenjenny.dev/shiftflow-demo/` (Vite `base: '/shiftflow-demo/'` for production builds). Independent of the portfolio repo; never touch its DNS or domain settings. Deploy only from `main` after approval.
+
+## Application requirements
+Two views, switched with a role switcher (no authentication), sharing one state persisted to localStorage, with a reset-demo function.
+
+Supervisor: daily (employee-grouped) and weekly calendar, date/week navigation with "today", employee filter, appointment details, create appointment with overlap prevention, mark employee unavailable, see affected appointments, automatic substitute search with reasons for unavailable employees, send simulated replacement requests, track request status, handle no-substitute cases.
+
+Employee: choose a fictional employee, personal daily/weekly calendar, appointment details, receive simulated requests, pending/accepted/declined clearly distinguished, accept/decline with availability revalidation, schedule updates on acceptance.
+
+Messaging goes through a `MessagingService` abstraction. Messages and employee responses are simulated within a single browser (shared localStorage); there is no real delivery.
+
+## Business rules (final)
+1. Intervals are half-open. An employee is available for an appointment when it (plus travel buffers) lies inside working hours and avoids the employee's break window, absences and other appointments.
+2. Absences are full-day or time-ranged and may span days. A non-cancelled appointment that overlaps an absence, even partially, is affected as a whole.
+3. Travel buffer (all customers in Helsinki, each with a `district`): same location 0 min, same district 15 min, different districts 30 min. Checked before and after the appointment, configurable, pure, tested, used in creation and substitute matching. Unavailability reasons explain insufficient travel time. These are simplified demo assumptions, not real travel estimates; no maps or routing APIs.
+4. Breaks are an optional per-employee `breakWindow`, handled separately from travel. Travel time must not consume a break.
+5. Eligible substitutes are ranked by scheduled workload relative to available working hours (lower first), with name as deterministic tie-breaker. Unavailable employees are listed with reasons.
+6. Replacement requests are broadcast to all eligible employees at once. The first valid acceptance wins after revalidating employee availability and appointment status; the appointment is reassigned, all other pending requests for it become `filled` and those employees are informed. No duplicate assignments.
+7. A decline closes only that request. If all are declined (or none are eligible), the supervisor is notified that no substitute was found.
+8. The supervisor can cancel outstanding requests and retry matching when availability changes. Unfilled appointments stay clearly visible in the calendar (text/icon, not colour alone).
+9. Statuses: appointment `scheduled | needs-substitute | replacement-requested | cancelled`; request `pending | accepted | declined | cancelled | filled | expired`.
+
+## Development principles
+- Simple, maintainable architecture: business logic (`src/domain`, pure functions), state (`src/state`), services (`src/services`), UI (`src/components`, `src/views`).
+- Strict TypeScript, no `any`, no overengineering.
+- Accessibility from the start: semantic HTML, labels, keyboard navigation, focus management, contrast, never colour alone.
+- Write tests for critical rules as they are implemented (conflicts, availability, absences, matching, request transitions), including edge and failure cases.
+- Run lint, tests and build after each phase; never claim a check passed unless it was run.
+- Document assumptions and limitations honestly.
+
+## Git workflow
+GitHub Flow with short-lived feature branches; never work on `main`. English, descriptive commit messages. Do not commit, push, merge, open PRs or deploy without explicit approval. No destructive Git commands without approval.
+
+## Phases
+1. Setup, architecture, data models, seed data, layout (done in this branch).
+2. Supervisor calendar and appointment creation with conflict validation.
+   - Follow-up: the weekly calendar is the default view (demo data is week-based and must be visible on weekends too).
+   - Follow-up: employee placeholder wording ("tällä viikolla") is replaced by the real calendar.
+3. Absence handling and substitute matching.
+   - Follow-up: add seed-scenario tests (multiple substitutes on Wed 08:00–10:00, none on 13:00–15:00, overlap case) together with the matching tests.
+   - Follow-up: extend load-time validation if the persisted state grows (e.g. absences, requests).
+4. Simulated messaging and employee accept/decline workflow.
+5. Testing, review, accessibility, documentation, deployment.
+   - CI must use Node 22.12+ or 24 (see `engines` in package.json).
+   - Manually verify the `/shiftflow-demo/` base path on GitHub Pages.
+
+Work incrementally; do not start a phase without approval.
+
+## Demo data lifecycle
+Demo data is generated relative to the current local calendar week (Mon–Sun) and stored with its `weekStart`. Same week: user changes are kept. New week or unreadable storage: fresh data is generated and the user is informed with a dismissible notice. "Palauta alkutilaan" always regenerates data for the current week.
+
+## Commands
+`npm install`, `npm run dev`, `npm run lint`, `npm test`, `npm run build`.
