@@ -32,6 +32,16 @@ export function AppointmentDetails({ appointment: a, data, onClose, onEdit, onCa
         <dd>
           {customer?.address}, {customer?.district}
         </dd>
+        {canManage && customer && (
+          <>
+            <dt>Yhteystiedot</dt>
+            <dd>
+              {customer.phone}
+              <br />
+              {customer.email}
+            </dd>
+          </>
+        )}
         <dt>Ajankohta</dt>
         <dd>{when}</dd>
         <dt>Työntekijä</dt>

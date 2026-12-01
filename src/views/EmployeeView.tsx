@@ -1,3 +1,5 @@
+import { AbsenceForm } from '../components/absences/AbsenceForm'
+import { AbsenceList } from '../components/absences/AbsenceList'
 import { CalendarPanel } from '../components/calendar/CalendarPanel'
 import { useApp } from '../state/AppContext'
 
@@ -23,6 +25,10 @@ export function EmployeeView() {
         </select>
       </div>
       <CalendarPanel key={state.selectedEmployeeId} fixedEmployeeId={state.selectedEmployeeId} />
+      <div className="absence-section absence-columns">
+        <AbsenceForm key={state.selectedEmployeeId} audience="employee" lockedEmployeeId={state.selectedEmployeeId} />
+        <AbsenceList employeeId={state.selectedEmployeeId} />
+      </div>
     </section>
   )
 }

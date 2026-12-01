@@ -58,7 +58,8 @@ describe('storage', () => {
     expect(bad('{not json')).toEqual({ status: 'invalid' })
     expect(bad('null')).toEqual({ status: 'invalid' })
     expect(bad('{"version":99}')).toEqual({ status: 'invalid' })
-    expect(bad('{"version":3,"state":{"data":{"employees":[]}}}')).toEqual({ status: 'invalid' })
+    expect(bad('{"version":6,"state":{"data":{"employees":[]}}}')).toEqual({ status: 'invalid' })
+    expect(bad('{"version":5,"state":{}}')).toEqual({ status: 'outdated' })
   })
 
   it('treats saves from an older storage version as outdated', () => {

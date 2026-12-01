@@ -4,7 +4,7 @@ import type { AppState, StoredLoad } from './appState'
 export const STORAGE_KEY = 'shiftflow-demo:v1'
 
 /** Bump when the persisted shape or the seed rules change; older saves are replaced by fresh demo data. */
-export const STORAGE_VERSION = 3
+export const STORAGE_VERSION = 6
 
 interface StoredState {
   version: typeof STORAGE_VERSION

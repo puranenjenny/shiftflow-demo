@@ -42,18 +42,21 @@ export function createSeedData(today: IsoDate): DemoData {
     {
       id: 'emp-aino',
       name: 'Aino Virtanen',
+      phone: '040 XXX 0001',
       role: 'Siivooja',
       workingHours: shifts(MON_FRI, hm(7), hm(15)),
     },
     {
       id: 'emp-mika',
       name: 'Mika Korhonen',
+      phone: '040 XXX 0002',
       role: 'Siivooja',
       workingHours: shifts(MON_FRI, hm(8), hm(16)),
     },
     {
       id: 'emp-sari',
       name: 'Sari Lehtonen',
+      phone: '040 XXX 0003',
       role: 'Siivooja (iltavuoro)',
       // Wed–Sun evening shifts; Monday and Tuesday off.
       workingHours: shifts([2, 3, 4, 5, 6], hm(12), hm(20)),
@@ -61,12 +64,14 @@ export function createSeedData(today: IsoDate): DemoData {
     {
       id: 'emp-joonas',
       name: 'Joonas Mäkelä',
+      phone: '040 XXX 0004',
       role: 'Siivooja',
       workingHours: shifts([1, 2, 3, 4, 5], hm(8), hm(16)),
     },
     {
       id: 'emp-liisa',
       name: 'Liisa Heikkinen',
+      phone: '040 XXX 0005',
       role: 'Siivooja (osa-aikainen)',
       // Part-time: Mon, Tue, Wed, Fri and Sun.
       workingHours: shifts([0, 1, 2, 4, 6], hm(9), hm(15)),
@@ -74,12 +79,12 @@ export function createSeedData(today: IsoDate): DemoData {
   ]
 
   const customers: Customer[] = [
-    { id: 'cus-kallio', name: 'Kalliolan Toimistotalo', address: 'Esimerkkikatu 10', district: 'Kallio' },
-    { id: 'cus-kamppi', name: 'Hammaslääkäri Esimerkki', address: 'Mallikuja 4', district: 'Kamppi' },
-    { id: 'cus-pasila', name: 'Asunto Oy Pasilan Piha', address: 'Testitie 22', district: 'Pasila' },
-    { id: 'cus-hertsi', name: 'Päiväkoti Satumetsä', address: 'Demopolku 7', district: 'Herttoniemi' },
-    { id: 'cus-munkki', name: 'Asianajotoimisto Malli', address: 'Näytekatu 15', district: 'Munkkiniemi' },
-    { id: 'cus-vuosaari', name: 'Kuntosali Voimapiste', address: 'Harjoitustie 3', district: 'Vuosaari' },
+    { id: 'cus-kallio', name: 'Kalliolan Toimistotalo', address: 'Esimerkkikatu 10', phone: '09 XXX 0101', email: 'yhteys.kallio@example.com', district: 'Kallio' },
+    { id: 'cus-kamppi', name: 'Hammaslääkäri Esimerkki', address: 'Mallikuja 4', phone: '09 XXX 0102', email: 'yhteys.kamppi@example.com', district: 'Kamppi' },
+    { id: 'cus-pasila', name: 'Asunto Oy Pasilan Piha', address: 'Testitie 22', phone: '09 XXX 0103', email: 'yhteys.pasila@example.com', district: 'Pasila' },
+    { id: 'cus-hertsi', name: 'Päiväkoti Satumetsä', address: 'Demopolku 7', phone: '09 XXX 0104', email: 'yhteys.hertsi@example.com', district: 'Herttoniemi' },
+    { id: 'cus-munkki', name: 'Asianajotoimisto Malli', address: 'Näytekatu 15', phone: '09 XXX 0105', email: 'yhteys.munkki@example.com', district: 'Munkkiniemi' },
+    { id: 'cus-vuosaari', name: 'Kuntosali Voimapiste', address: 'Harjoitustie 3', phone: '09 XXX 0106', email: 'yhteys.vuosaari@example.com', district: 'Vuosaari' },
   ]
 
   const apt = (
@@ -137,7 +142,7 @@ export function createSeedData(today: IsoDate): DemoData {
       employeeId: 'emp-sari',
       startDate: day(2),
       endDate: day(2),
-      reason: 'Sairauspoissaolo',
+      category: 'sick',
     },
   ]
 
