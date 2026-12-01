@@ -17,6 +17,7 @@ export type AbsenceProblem =
   | { code: 'unknown-employee' }
   | { code: 'invalid-date-range' }
   | { code: 'in-past' }
+  | { code: 'same-day-not-allowed' }
   | { code: 'invalid-time-range' }
   | { code: 'overlapping-absence'; absenceId: string }
 
@@ -31,14 +32,24 @@ export function absencesOverlap(a: AbsenceInput | EmployeeAbsence, b: AbsenceInp
   return datesIntersect && rangesOverlap(dailyRange(a), dailyRange(b))
 }
 
-/** Returns every problem with a proposed absence (empty array = valid). `today` is the earliest allowed date. */
-export function validateAbsence(data: SchedulingData, input: AbsenceInput, today: IsoDate): AbsenceProblem[] {
+/**
+ * Returns every problem with a proposed absence (empty array = valid). `today` is the earliest allowed date.
+ * Employees cannot report an absence starting today (sudden absences are reported by phone); supervisors can.
+ */
+export function validateAbsence(
+  data: SchedulingData,
+  input: AbsenceInput,
+  today: IsoDate,
+  reporter: 'employee' | 'supervisor' = 'supervisor',
+): AbsenceProblem[] {
   const problems: AbsenceProblem[] = []
   if (!data.employees.some((e) => e.id === input.employeeId)) problems.push({ code: 'unknown-employee' })
   if (!input.startDate || !input.endDate || input.endDate < input.startDate) {
     problems.push({ code: 'invalid-date-range' })
   } else if (input.startDate < today) {
     problems.push({ code: 'in-past' })
+  } else if (reporter === 'employee' && input.startDate === today) {
+    problems.push({ code: 'same-day-not-allowed' })
   }
   if (input.timeRange) {
     const { startMinutes, endMinutes } = input.timeRange
@@ -78,12 +89,14 @@ export function findAffectedAppointments(appointments: CleaningAppointment[], ab
 /**
  * Recomputes `scheduled` / `needs-substitute` from the current absences, so adding and removing
  * absences always leaves consistent statuses (removing one absence keeps appointments flagged by another).
- * Appointments with other statuses (cancelled, replacement-requested) are left untouched.
+ * An appointment with pending requests keeps `replacement-requested` while it is still affected;
+ * cancelled appointments are left untouched.
  */
 export function syncAppointmentStatuses(appointments: CleaningAppointment[], absences: EmployeeAbsence[]): CleaningAppointment[] {
   return appointments.map((a) => {
-    if (a.status !== 'scheduled' && a.status !== 'needs-substitute') return a
-    const status = absences.some((absence) => isAffectedBy(a, absence)) ? 'needs-substitute' : 'scheduled'
-    return status === a.status ? a : { ...a, status }
+    if (a.status === 'cancelled') return a
+    const affected = absences.some((absence) => isAffectedBy(a, absence))
+    if (affected) return a.status === 'scheduled' ? { ...a, status: 'needs-substitute' } : a
+    return a.status === 'scheduled' ? a : { ...a, status: 'scheduled' }
   })
 }

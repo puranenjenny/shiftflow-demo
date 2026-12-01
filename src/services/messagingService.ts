@@ -7,3 +7,15 @@ import type { ReplacementRequest } from '../domain/types'
 export interface MessagingService {
   sendReplacementRequest(request: ReplacementRequest): Promise<void>
 }
+
+/** Simulated delivery: no network, the "sent" messages are only kept for inspection and tests. */
+export function createSimulatedMessagingService(): MessagingService & { readonly sent: readonly ReplacementRequest[] } {
+  const sent: ReplacementRequest[] = []
+  return {
+    sent,
+    sendReplacementRequest(request) {
+      sent.push(request)
+      return Promise.resolve()
+    },
+  }
+}

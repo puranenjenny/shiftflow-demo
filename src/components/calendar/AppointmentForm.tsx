@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { checkAllEmployees, checkEmployeeAvailability } from '../../domain/availability'
+import { checkAllEmployees, checkEmployeeAvailability, orderByAvailability } from '../../domain/availability'
 import type { UnavailableReason } from '../../domain/availability'
 import { checkBreakWarnings } from '../../domain/breakWarnings'
 import { buildAppointment, nextAppointmentId } from '../../domain/appointments'
@@ -149,7 +149,7 @@ export function AppointmentForm({ defaultDate, defaultEmployeeId, editing, onCre
         </div>
         <fieldset>
           <legend>Työntekijä</legend>
-          {data.employees.map((employee) => {
+          {orderByAvailability(data.employees, availability).map((employee) => {
             const result = availability.find((r) => r.employee.id === employee.id)
             const free = result ? result.reasons.length === 0 : null
             const shown = result ? relevantReasons(result.reasons) : []

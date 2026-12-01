@@ -446,3 +446,27 @@ fieldset {
 .unavailable-group summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; }
 .unavailable-group .reason-list { margin-top: 0.25rem; }
 .substitute-list { gap: 1.25rem; }
+.request-list { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.625rem; }
+.request-item { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0 0 0.625rem; background: var(--surface); overflow: hidden; }
+.request-item > :not(.request-header) { margin-left: 0.75rem; margin-right: 0.75rem; }
+.request-header { padding: 0.5rem 0.75rem; background: var(--day-selected-bg); border-bottom: 1px solid var(--border); }
+.request-header h4 { margin: 0.125rem 0 0; }
+.request-meta { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.request-note { margin-top: 0.5rem; margin-bottom: 0; }
+.request-panel { width: 100%; max-width: 580px; margin-bottom: 24px; padding: 0.75rem 1rem; }
+.request-panel h3 { margin: 0; }
+.request-details { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.25rem 0.75rem; margin-top: 0.625rem; margin-bottom: 0; }
+.request-details > div { display: contents; }
+.request-details dt { font-weight: 600; color: var(--muted); }
+.request-details dd { margin: 0; overflow-wrap: anywhere; }
+.request-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 0.625rem; padding-top: 0.625rem; border-top: 1px solid var(--border); }
+.request-actions .btn { min-height: 44px; }
+.request-history { margin-top: 0.75rem; }
+.request-history summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; }
+.request-pending { border-left: 4px solid var(--accent-select); }
+.request-accepted { border-left: 4px solid var(--success); }
+.request-feedback { margin: 0.5rem 0; padding: 0.5rem 0.75rem; border: 1px solid var(--success); border-radius: 6px; background: #eaf6ee; }
+.request-badge { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.request-badge.request-accepted { color: var(--success); border: 0; }
+.request-badge.request-pending { color: var(--text); border: 0; }
+.substitute-resolved { border-color: var(--success); }

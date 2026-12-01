@@ -8,6 +8,8 @@ interface ConfirmDialogProps {
   details?: { label: string; value: string }[]
   confirmLabel: string
   cancelLabel: string
+  /** Visual tone of the confirm button; defaults to the destructive style. */
+  confirmTone?: 'danger' | 'primary'
   onConfirm: () => void
   onCancel: () => void
 }
@@ -20,6 +22,7 @@ export function ConfirmDialog({
   details,
   confirmLabel,
   cancelLabel,
+  confirmTone = 'danger',
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -75,7 +78,7 @@ export function ConfirmDialog({
         <button ref={cancelRef} type="button" className="cancel-button" onClick={onCancel}>
           {cancelLabel}
         </button>
-        <button type="button" className="danger-button" onClick={onConfirm}>
+        <button type="button" className={confirmTone === 'primary' ? 'primary-button' : 'danger-button'} onClick={onConfirm}>
           {confirmLabel}
         </button>
       </div>

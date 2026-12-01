@@ -76,14 +76,27 @@ export type ReplacementRequestStatus =
   | 'filled' // another employee accepted first
   | 'expired' // revalidation failed or appointment changed
 
-/** One request per (appointment, candidate); a broadcast shares `appointmentId`. */
+/** Why a request (or the whole replacement case) was closed without a normal response. */
+export type RequestCloseReason =
+  | 'substitute-confirmed'
+  | 'supervisor-cancelled'
+  | 'appointment-changed'
+  | 'appointment-cancelled'
+  | 'absence-removed'
+  | 'unavailable'
+
+/**
+ * One request per (appointment, candidate). Requests of one replacement case share `caseId`;
+ * a retry for the same case adds requests with the same `caseId`.
+ */
 export interface ReplacementRequest {
   id: string
+  caseId: string
   appointmentId: string
   candidateEmployeeId: string
   originalEmployeeId: string
   status: ReplacementRequestStatus
   createdAt: string
   respondedAt?: string
-  note?: string
+  closeReason?: RequestCloseReason
 }

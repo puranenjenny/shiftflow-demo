@@ -3,6 +3,7 @@ import { createSeedData } from '../domain/seedData'
 import { startOfWeek, toIsoDate } from '../domain/dates'
 import type { IsoDate, CleaningAppointment, EmployeeAbsence } from '../domain/types'
 import { syncAppointmentStatuses, validateAbsence } from '../domain/absences'
+import { acceptRequest, closeCase, createRequests, declineRequest, settleStatuses } from '../domain/replacementRequests'
 import { checkEmployeeAvailability } from '../domain/availability'
 import type { AppointmentProposal } from '../domain/availability'
 
@@ -27,8 +28,14 @@ export type AppointmentAction =
   | { type: 'delete-appointment'; appointmentId: string }
 
 export type AbsenceAction =
-  | { type: 'add-absence'; absence: EmployeeAbsence; today: IsoDate }
-  | { type: 'remove-absence'; absenceId: string }
+  | { type: 'add-absence'; absence: EmployeeAbsence; today: IsoDate; now?: string }
+  | { type: 'remove-absence'; absenceId: string; now?: string }
+
+export type RequestAction =
+  | { type: 'accept-request'; requestId: string; now: string }
+  | { type: 'decline-request'; requestId: string; now: string }
+  | { type: 'cancel-requests'; appointmentId: string; now: string }
+  | { type: 'retry-requests'; appointmentId: string; now: string }
 
 export type AppAction =
   | { type: 'set-role'; role: Role }
@@ -36,6 +43,7 @@ export type AppAction =
   | { type: 'reset-demo'; today: string }
   | AppointmentAction
   | AbsenceAction
+  | RequestAction
   | { type: 'dismiss-notice' }
 
 export function createInitialState(today: string = toIsoDate(new Date())): AppState {
@@ -60,6 +68,10 @@ function withAbsences(state: AppState, absences: EmployeeAbsence[]): AppState {
   return { ...state, data: { ...state.data, absences, appointments } }
 }
 
+function withData(state: AppState, data: DemoData): AppState {
+  return data === state.data ? state : { ...state, data }
+}
+
 export function appReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case 'set-role':
@@ -80,12 +92,22 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       if (!current || current.status === 'cancelled') return state
       const reasons = checkEmployeeAvailability(state.data, action.changes, { ignoreAppointmentId: current.id })
       if (reasons.length > 0) return state
-      return replaceAppointment(state, { ...current, ...action.changes })
+      // Any edit makes open substitute requests outdated; the status is then re-evaluated from the absences.
+      const closed = closeCase(state.data, current.id, 'appointment-changed', new Date().toISOString())
+      const reopened: CleaningAppointment = {
+        ...current,
+        ...action.changes,
+        status: current.status === 'scheduled' ? 'scheduled' : 'needs-substitute',
+      }
+      const [synced] = syncAppointmentStatuses([reopened], closed.absences)
+      const next = replaceAppointment({ ...state, data: closed }, synced ?? reopened)
+      return { ...next, data: settleStatuses(next.data) }
     }
     case 'cancel-appointment': {
       const current = state.data.appointments.find((a) => a.id === action.appointmentId)
       if (!current || current.status === 'cancelled') return state
-      return replaceAppointment(state, { ...current, status: 'cancelled' })
+      const closed = closeCase(state.data, current.id, 'appointment-cancelled', new Date().toISOString())
+      return replaceAppointment({ ...state, data: closed }, { ...current, status: 'cancelled' })
     }
     case 'delete-appointment': {
       const current = state.data.appointments.find((a) => a.id === action.appointmentId)
@@ -96,12 +118,40 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       const { absence, today } = action
       const { id, ...input } = absence
       const duplicate = state.data.absences.some((a) => a.id === id)
-      if (duplicate || validateAbsence(state.data, input, today).length > 0) return state // safety net: the UI validates first
-      return withAbsences(state, [...state.data.absences, absence])
+      if (duplicate || validateAbsence(state.data, input, today, state.role).length > 0) return state // the active role decides whether same-day absences are allowed
+      const now = action.now ?? today
+      const before = withAbsences(state, [...state.data.absences, absence])
+      // Only appointments that just became affected get automatic requests; existing cases are never silently retried.
+      const newlyAffected = before.data.appointments.filter(
+        (a) => a.status === 'needs-substitute' && state.data.appointments.find((o) => o.id === a.id)?.status === 'scheduled',
+      )
+      const data = newlyAffected.reduce((acc, a) => createRequests(acc, a, now), before.data)
+      return withData(before, data)
     }
     case 'remove-absence': {
       if (!state.data.absences.some((a) => a.id === action.absenceId)) return state
-      return withAbsences(state, state.data.absences.filter((a) => a.id !== action.absenceId))
+      const now = action.now ?? new Date().toISOString()
+      const next = withAbsences(state, state.data.absences.filter((a) => a.id !== action.absenceId))
+      // Appointments no longer affected by any remaining absence leave their replacement case; confirmed substitutes stay.
+      const released = state.data.appointments.filter(
+        (o) => o.status !== 'scheduled' && next.data.appointments.find((a) => a.id === o.id)?.status === 'scheduled',
+      )
+      const data = released.reduce((acc, a) => closeCase(acc, a.id, 'absence-removed', now), next.data)
+      return withData(next, data)
+    }
+    case 'accept-request':
+      return withData(state, acceptRequest(state.data, action.requestId, action.now))
+    case 'decline-request':
+      return withData(state, declineRequest(state.data, action.requestId, action.now))
+    case 'cancel-requests': {
+      const appointment = state.data.appointments.find((a) => a.id === action.appointmentId)
+      if (!appointment || appointment.status !== 'replacement-requested') return state
+      return withData(state, closeCase(state.data, appointment.id, 'supervisor-cancelled', action.now))
+    }
+    case 'retry-requests': {
+      const appointment = state.data.appointments.find((a) => a.id === action.appointmentId)
+      if (!appointment || appointment.status !== 'needs-substitute') return state
+      return withData(state, createRequests(state.data, appointment, action.now))
     }
     case 'dismiss-notice':
       return { ...state, notice: null }

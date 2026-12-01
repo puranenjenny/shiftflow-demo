@@ -195,6 +195,12 @@ body {
   color: #ffffff;
 }
 
+.primary-button {
+  border: 2px solid var(--primary);
+  background: var(--primary);
+  color: var(--primary-contrast);
+}
+
 .cancel-button {
   border: 2px solid var(--primary);
   background: var(--surface);

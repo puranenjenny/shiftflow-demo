@@ -42,6 +42,7 @@ export function CalendarPanel({ fixedEmployeeId, allowCreate = false }: Props) {
     today,
     employees,
     selectedId,
+    fullAbsenceNames: Boolean(fixedEmployeeId),
     onSelect: (id: string) => {
       setSelectedId(id)
       setEditingId(null)
@@ -124,7 +125,7 @@ export function CalendarPanel({ fixedEmployeeId, allowCreate = false }: Props) {
         ) : (
           <DayView {...shared} />
         )}
-        <AbsenceLegend />
+        {!fixedEmployeeId && <AbsenceLegend />}
         {!allowCreate && details && <div className="details-below">{details}</div>}
       </div>
       <div className="calendar-side">

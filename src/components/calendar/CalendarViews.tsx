@@ -42,7 +42,7 @@ export function AppointmentCard({ appointment: a, data, showEmployee, selected, 
 }
 
 /** Shift, break and absence lines for one employee on one date. */
-export function AvailabilityInfo({ employee, date, data }: { employee: Employee; date: IsoDate; data: SchedulingData }) {
+export function AvailabilityInfo({ employee, date, data, fullNames = false }: { employee: Employee; date: IsoDate; data: SchedulingData; fullNames?: boolean }) {
   const hours = workingHoursOn(employee, date)
   const absences = data.absences.filter((a) => a.employeeId === employee.id && absenceRangeOn(a, date))
   return (
@@ -56,7 +56,7 @@ export function AvailabilityInfo({ employee, date, data }: { employee: Employee;
       )}
       {absences.length > 0 && (
         <li>
-          <AbsenceMarks items={absences.map((a) => ({ id: a.id, category: a.category, timeRange: a.timeRange }))} />
+          <AbsenceMarks fullNames={fullNames} items={absences.map((a) => ({ id: a.id, category: a.category, timeRange: a.timeRange }))} />
         </li>
       )}
     </ul>
@@ -70,8 +70,8 @@ interface AbsenceMark {
   name?: string
 }
 
-/** Compact absence list: one row per absence, short category code, full category name for assistive technology. */
-function AbsenceMarks({ items }: { items: AbsenceMark[] }) {
+/** Compact absence list: one row per absence. Short category code with the full name for assistive technology, or the full name when `fullNames` is set. */
+function AbsenceMarks({ items, fullNames = false }: { items: AbsenceMark[]; fullNames?: boolean }) {
   return (
     <div className="absence-line">
       <span aria-hidden="true">⛔ </span>
@@ -80,10 +80,16 @@ function AbsenceMarks({ items }: { items: AbsenceMark[] }) {
         {items.map((m) => (
           <li key={m.id}>
             {m.name && <span>{m.name} </span>}
-            <span className="visually-hidden">{ABSENCE_LABEL[m.category]}</span>
-            <span aria-hidden="true" title={ABSENCE_LABEL[m.category]}>
-              ({ABSENCE_ABBR[m.category]})
-            </span>
+            {fullNames ? (
+              <span>{ABSENCE_LABEL[m.category]}</span>
+            ) : (
+              <>
+                <span className="visually-hidden">{ABSENCE_LABEL[m.category]}</span>
+                <span aria-hidden="true" title={ABSENCE_LABEL[m.category]}>
+                  ({ABSENCE_ABBR[m.category]})
+                </span>
+              </>
+            )}
             {m.timeRange && ` ${formatMinutes(m.timeRange.startMinutes)}–${formatMinutes(m.timeRange.endMinutes)}`}
           </li>
         ))}
@@ -110,6 +116,8 @@ interface ViewProps {
   selectedId: string | null
   onSelect: (id: string) => void
   onOpenDay?: (date: IsoDate) => void
+  /** Employee view: show full absence category names instead of abbreviations. */
+  fullAbsenceNames?: boolean
 }
 
 function byTime(a: CleaningAppointment, b: CleaningAppointment) {
@@ -131,7 +139,7 @@ export function dayHeading(date: IsoDate, today: IsoDate, selected: IsoDate) {
   )
 }
 
-export function WeekView({ data, date, today, employees, selectedId, onSelect, onOpenDay, days }: ViewProps & { days: IsoDate[] }) {
+export function WeekView({ data, date, today, employees, selectedId, onSelect, onOpenDay, days, fullAbsenceNames }: ViewProps & { days: IsoDate[] }) {
   const single = employees.length === 1 ? employees[0] : undefined
   return (
     <div className="week-grid">
@@ -155,8 +163,8 @@ export function WeekView({ data, date, today, employees, selectedId, onSelect, o
                 dayHeading(day, today, date)
               )}
             </h3>
-            {single && <AvailabilityInfo employee={single} date={day} data={data} />}
-            {absent.length > 0 && <AbsenceMarks items={absent} />}
+            {single && <AvailabilityInfo employee={single} date={day} data={data} fullNames={fullAbsenceNames} />}
+            {absent.length > 0 && <AbsenceMarks items={absent} fullNames={fullAbsenceNames} />}
             {items.length === 0 ? (
               <p className="empty">Ei ajanvarauksia</p>
             ) : (
@@ -175,7 +183,7 @@ export function WeekView({ data, date, today, employees, selectedId, onSelect, o
   )
 }
 
-export function DayView({ data, date, today, employees, selectedId, onSelect }: ViewProps) {
+export function DayView({ data, date, today, employees, selectedId, onSelect, fullAbsenceNames }: ViewProps) {
   return (
     <div className="day-view">
       <h3 className="day-title">{dayHeading(date, today, date)}</h3>
@@ -184,7 +192,7 @@ export function DayView({ data, date, today, employees, selectedId, onSelect }: 
         return (
           <section key={employee.id} className="employee-lane" aria-labelledby={`lane-${employee.id}`}>
             <h4 id={`lane-${employee.id}`}>{employee.name}</h4>
-            <AvailabilityInfo employee={employee} date={date} data={data} />
+            <AvailabilityInfo employee={employee} date={date} data={data} fullNames={fullAbsenceNames} />
             {items.length === 0 ? (
               <p className="empty">Ei ajanvarauksia</p>
             ) : (
