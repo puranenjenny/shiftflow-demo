@@ -9,6 +9,8 @@ const NOTICE_TEXT: Record<Notice, string> = {
     'Uusi viikko alkoi, joten kuvitteellinen demodata on päivitetty kuluvalle viikolle. Aiemmat muutokset on poistettu.',
   'storage-recovered':
     'Selaimen tallennettua demodataa ei voitu lukea, joten alkuperäinen demodata on palautettu.',
+  'storage-outdated':
+    'Sovellus on päivittynyt, eikä aiemmin tallennettu demodata ole enää yhteensopiva. Alkuperäinen demodata on palautettu.',
 }
 
 export default function App() {

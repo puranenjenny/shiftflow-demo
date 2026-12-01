@@ -127,7 +127,7 @@ export function createSeedData(today: IsoDate): DemoData {
     apt('j4', 'emp-joonas', 'cus-pasila', 5, hm(8), hm(12), 'Porrassiivous'),
     // Liisa
     apt('l1', 'emp-liisa', 'cus-vuosaari', 0, hm(9), hm(11, 30), 'Pukuhuoneiden siivous'),
-    apt('l2', 'emp-liisa', 'cus-kamppi', 2, hm(9, 30), hm(11, 30), 'Vastaanottotilojen siivous'),
+    apt('l2', 'emp-liisa', 'cus-kamppi', 2, hm(9), hm(11), 'Vastaanottotilojen siivous'),
     apt('l3', 'emp-liisa', 'cus-munkki', 2, hm(12), hm(15), 'Perussiivous'),
     apt('l4', 'emp-liisa', 'cus-pasila', 4, hm(12), hm(15), 'Porrassiivous'),
   ]
