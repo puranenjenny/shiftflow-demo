@@ -22,6 +22,8 @@ export interface Employee {
   id: string
   name: string
   role: string
+  /** Clearly fictional placeholder, shown to supervisors only. */
+  phone: string
   workingHours: WorkingHours[]
 }
 
@@ -29,6 +31,9 @@ export interface Customer {
   id: string
   name: string
   address: string
+  /** Fictional placeholder contact details, shown to the supervisor only. */
+  phone: string
+  email: string
   /** All demo customers are in Helsinki. */
   district: District
 }
@@ -49,6 +54,9 @@ export interface CleaningAppointment extends TimeRange {
   notes?: string
 }
 
+/** Simple category only; no medical details are collected. */
+export type AbsenceCategory = 'sick' | 'other'
+
 /** Absence over one or more days; without a time range it covers whole days. */
 export interface EmployeeAbsence {
   id: string
@@ -57,7 +65,7 @@ export interface EmployeeAbsence {
   endDate: IsoDate
   /** Present for partial-day absences. */
   timeRange?: TimeRange
-  reason: string
+  category: AbsenceCategory
 }
 
 export type ReplacementRequestStatus =

@@ -1,7 +1,8 @@
 import type { DemoData } from '../domain/seedData'
 import { createSeedData } from '../domain/seedData'
 import { startOfWeek, toIsoDate } from '../domain/dates'
-import type { IsoDate, CleaningAppointment } from '../domain/types'
+import type { IsoDate, CleaningAppointment, EmployeeAbsence } from '../domain/types'
+import { syncAppointmentStatuses, validateAbsence } from '../domain/absences'
 import { checkEmployeeAvailability } from '../domain/availability'
 import type { AppointmentProposal } from '../domain/availability'
 
@@ -25,11 +26,16 @@ export type AppointmentAction =
   | { type: 'cancel-appointment'; appointmentId: string }
   | { type: 'delete-appointment'; appointmentId: string }
 
+export type AbsenceAction =
+  | { type: 'add-absence'; absence: EmployeeAbsence; today: IsoDate }
+  | { type: 'remove-absence'; absenceId: string }
+
 export type AppAction =
   | { type: 'set-role'; role: Role }
   | { type: 'select-employee'; employeeId: string }
   | { type: 'reset-demo'; today: string }
   | AppointmentAction
+  | AbsenceAction
   | { type: 'dismiss-notice' }
 
 export function createInitialState(today: string = toIsoDate(new Date())): AppState {
@@ -46,6 +52,12 @@ export function createInitialState(today: string = toIsoDate(new Date())): AppSt
 function replaceAppointment(state: AppState, updated: CleaningAppointment): AppState {
   const appointments = state.data.appointments.map((a) => (a.id === updated.id ? updated : a))
   return { ...state, data: { ...state.data, appointments } }
+}
+
+/** Replaces the absences and re-evaluates which appointments need a substitute. */
+function withAbsences(state: AppState, absences: EmployeeAbsence[]): AppState {
+  const appointments = syncAppointmentStatuses(state.data.appointments, absences)
+  return { ...state, data: { ...state.data, absences, appointments } }
 }
 
 export function appReducer(state: AppState, action: AppAction): AppState {
@@ -79,6 +91,17 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       const current = state.data.appointments.find((a) => a.id === action.appointmentId)
       if (!current || current.status !== 'cancelled') return state // only cancelled appointments can be removed
       return { ...state, data: { ...state.data, appointments: state.data.appointments.filter((a) => a.id !== current.id) } }
+    }
+    case 'add-absence': {
+      const { absence, today } = action
+      const { id, ...input } = absence
+      const duplicate = state.data.absences.some((a) => a.id === id)
+      if (duplicate || validateAbsence(state.data, input, today).length > 0) return state // safety net: the UI validates first
+      return withAbsences(state, [...state.data.absences, absence])
+    }
+    case 'remove-absence': {
+      if (!state.data.absences.some((a) => a.id === action.absenceId)) return state
+      return withAbsences(state, state.data.absences.filter((a) => a.id !== action.absenceId))
     }
     case 'dismiss-notice':
       return { ...state, notice: null }

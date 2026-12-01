@@ -1,9 +1,20 @@
 import type { SchedulingData, UnavailableReason } from '../../domain/availability'
+import type { AbsenceProblem } from '../../domain/absences'
 import type { BreakWarning } from '../../domain/breakWarnings'
 import { formatMinutes, formatDateFi } from '../../domain/dates'
-import type { AppointmentStatus, TimeRange } from '../../domain/types'
+import type { AbsenceCategory, AppointmentStatus, TimeRange } from '../../domain/types'
 
 const range = (r: TimeRange) => `${formatMinutes(r.startMinutes)}–${formatMinutes(r.endMinutes)}`
+
+export const ABSENCE_LABEL: Record<AbsenceCategory, string> = {
+  sick: 'Sairauspoissaolo',
+  other: 'Muu poissaolo',
+}
+
+export const ABSENCE_ABBR: Record<AbsenceCategory, string> = {
+  sick: 'S',
+  other: 'M',
+}
 
 export const STATUS_LABEL: Record<AppointmentStatus, string> = {
   scheduled: 'Varattu',
@@ -50,7 +61,7 @@ export function reasonMessage(reason: UnavailableReason, data: SchedulingData): 
     case 'outside-working-hours':
       return `Aika on työvuoron (${range(reason.workingHours)}) ulkopuolella.`
     case 'absence':
-      return `Työntekijä on poissa (${reason.absenceReason}).`
+      return `Työntekijä on poissa (${ABSENCE_LABEL[reason.category]}).`
     case 'overlap':
       return `Aika menee päällekkäin käynnin kanssa: ${describe(reason.appointmentId)}.`
     case 'insufficient-travel': {
@@ -74,4 +85,29 @@ export function warningMessage(warning: BreakWarning): string {
 export function absenceLabel(startDate: string, endDate: string, timeRange?: TimeRange): string {
   const days = startDate === endDate ? formatDateFi(startDate) : `${formatDateFi(startDate)}–${formatDateFi(endDate)}`
   return timeRange ? `${days} ${range(timeRange)}` : days
+}
+
+/** Explanation shown after an absence is saved; handles zero, one and many affected appointments. */
+export function absenceSavedDetail(affected: number, audience: 'employee' | 'supervisor'): string {
+  if (affected === 0) return 'Poissaolo ei vaikuta yhteenkään käyntiin.'
+  const effect =
+    affected === 1
+      ? 'Poissaolo vaikuttaa 1 käyntiin, jolle on etsitty sijaista automaattisesti.'
+      : `Poissaolo vaikuttaa ${affected} käyntiin, joille on etsitty sijaisia automaattisesti.`
+  return audience === 'employee' ? `${effect} Sinun ei tarvitse etsiä sijaista itse.` : effect
+}
+
+export function absenceProblemMessage(problem: AbsenceProblem): string {
+  switch (problem.code) {
+    case 'unknown-employee':
+      return 'Valitse työntekijä.'
+    case 'invalid-date-range':
+      return 'Valitse alkamis- ja päättymispäivä. Päättymispäivä ei voi olla ennen alkamispäivää.'
+    case 'in-past':
+      return 'Poissaolo voi alkaa aikaisintaan tänään.'
+    case 'invalid-time-range':
+      return 'Päättymisajan on oltava alkamisajan jälkeen.'
+    case 'overlapping-absence':
+      return 'Työntekijällä on jo poissaolo, joka menee päällekkäin valitun ajan kanssa.'
+  }
 }

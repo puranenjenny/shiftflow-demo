@@ -4,6 +4,7 @@ import type { DemoData } from './seedData'
 import { DEFAULT_TRAVEL_RULES, travelBufferMinutes } from './travelRules'
 import type { TravelRules } from './travelRules'
 import type {
+  AbsenceCategory,
   CleaningAppointment,
   Employee,
   EmployeeAbsence,
@@ -39,7 +40,7 @@ export type UnavailableReason =
   | { code: 'too-short'; minimumMinutes: Minutes }
   | { code: 'day-off' }
   | { code: 'outside-working-hours'; workingHours: TimeRange }
-  | { code: 'absence'; absenceId: string; absenceReason: string; fullDay: boolean }
+  | { code: 'absence'; absenceId: string; category: AbsenceCategory; fullDay: boolean }
   | { code: 'overlap'; appointmentId: string }
   | {
       code: 'insufficient-travel'
@@ -162,7 +163,7 @@ export function checkEmployeeAvailability(
       reasons.push({
         code: 'absence',
         absenceId: absence.id,
-        absenceReason: absence.reason,
+        category: absence.category,
         fullDay: !absence.timeRange,
       })
     }

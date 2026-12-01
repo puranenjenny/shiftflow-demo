@@ -5,7 +5,7 @@ Cleaning workforce scheduling and automated substitute management demo.
 A small browser-based demo that helps a supervisor schedule cleaning appointments and find substitutes when an employee is unexpectedly unavailable. The interface is in Finnish; code and technical documentation are in English. All data is fictional, and this is not an official commercial product.
 
 ## Status
-Phases 1–2.1 are implemented: setup, seed data, supervisor calendar (agenda-style daily and weekly views, employee filter, appointment details), appointment creation, editing, cancellation and permanent removal of cancelled appointments with availability validation (working hours, absences, overlaps, travel buffers, plus non-blocking break reminders) and a read-only employee calendar. Absences, substitute matching and messaging are planned for later phases; see [CLAUDE.md](CLAUDE.md) for requirements, business rules and phases.
+Phases 1–3 are implemented: setup, seed data, supervisor calendar (agenda-style daily and weekly views, employee filter, appointment details), appointment creation, editing, cancellation and permanent removal of cancelled appointments with availability validation (working hours, absences, overlaps, travel buffers, plus non-blocking break reminders) and a read-only employee calendar. Phase 3 adds absence registration for both roles (full-day, partial-day and multi-day; categories sick or other; no overlaps; today or later), automatic detection of affected appointments, and ranked substitute suggestions for the supervisor (relative daily and weekly workload, travel, name; cancelled appointments excluded; break reminders shown), grouped as suitable substitutes, employees on a day off (manual alternatives only, never auto-suggested) and unavailable employees with reasons, with fictional placeholder phone numbers visible to the supervisor only, as are fictional customer contacts for manual handling when no substitute is found. Replacement messaging, employee responses and reassignment are planned for Phase 4; see [CLAUDE.md](CLAUDE.md) for requirements, business rules and phases.
 
 ## Tech stack
 React, TypeScript (strict), Vite, plain CSS, localStorage, Vitest, ESLint. No backend.
@@ -40,3 +40,5 @@ Seed data is generated relative to the current week (Mon–Sun). Your changes ar
 - Messaging and employee responses are simulated within a single browser (shared localStorage); nothing is actually sent.
 - Travel buffers are simplified demo assumptions based on districts, not real travel estimates.
 - No authentication; the role switcher is for demonstration only.
+- Working hours are fixed weekly patterns; date-specific working-hour editing is a future improvement (absences cover one-off exceptions).
+- Substitute suggestions update automatically; requests and employee responses arrive in Phase 4.

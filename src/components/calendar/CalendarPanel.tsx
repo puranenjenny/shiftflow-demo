@@ -4,7 +4,7 @@ import type { IsoDate } from '../../domain/types'
 import { useApp } from '../../state/AppContext'
 import { AppointmentDetails } from './AppointmentDetails'
 import { AppointmentForm } from './AppointmentForm'
-import { DayView, WeekView } from './CalendarViews'
+import { AbsenceLegend, DayView, WeekView } from './CalendarViews'
 
 type ViewMode = 'week' | 'day'
 
@@ -124,6 +124,7 @@ export function CalendarPanel({ fixedEmployeeId, allowCreate = false }: Props) {
         ) : (
           <DayView {...shared} />
         )}
+        <AbsenceLegend />
         {!allowCreate && details && <div className="details-below">{details}</div>}
       </div>
       <div className="calendar-side">

@@ -147,10 +147,24 @@
 }
 
 .absence-line {
-  margin: 0 0 0.5rem;
-  font-size: 0.85rem;
+  margin: 0 0 0.35rem;
+  font-size: 0.8rem;
+  line-height: 1.3;
   font-weight: 600;
   color: var(--danger);
+  overflow-wrap: anywhere;
+}
+
+.absence-rows {
+  margin: 0.1rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 400;
+}
+
+.absence-legend {
+  margin: 0.5rem 0 0;
+  font-size: 0.8rem;
 }
 
 .availability-info .absence-line {
@@ -365,6 +379,30 @@ fieldset {
   font-weight: 700;
 }
 
+.absence-success {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--success);
+  border-radius: 6px;
+  background: #eaf6ee;
+}
+
+.absence-success p {
+  margin: 0;
+}
+
+.absence-success-title {
+  font-weight: 700;
+  color: var(--success);
+}
+
+.absence-success-icon {
+  color: var(--success);
+  font-weight: 700;
+}
+
 .form-actions {
   display: flex;
   flex-wrap: wrap;
@@ -386,3 +424,25 @@ fieldset {
   margin: 0 0 1rem;
   color: var(--muted);
 }
+
+/* Phase 3: absences and substitutes */
+.absence-section { margin-top: 1.5rem; display: grid; gap: 1rem; }
+.absence-columns { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); align-items: start; }
+.panel-header { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; }
+.absence-list, .substitute-list, .candidate-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.absence-list li { display: flex; gap: 0.75rem; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 0.75rem; }
+.substitute-item { border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.75rem; background: var(--surface); }
+.substitute-card-header { margin: -0.75rem -0.75rem 0.75rem; padding: 0.6rem 0.75rem; background: var(--day-selected-bg); border-bottom: 1px solid var(--border); border-radius: 0.5rem 0.5rem 0 0; }
+.substitute-card-header p { margin: 0.1rem 0 0; }
+.substitute-card-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.25rem 0.75rem; }
+.substitute-when { font-weight: 700; font-size: 1.05rem; }
+.substitute-status { font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.candidate-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.1rem 0.75rem; }
+.substitute-item h4 { margin: 0 0 0.25rem; }
+.candidate-list li { border: 1px solid var(--border); border-radius: 6px; padding: 0.5rem 0.75rem; }
+.substitute-item h5 { margin: 0.75rem 0 0.25rem; font-size: 0.95rem; }
+.contact-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+.unavailable-group { margin-top: 0.75rem; }
+.unavailable-group summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; }
+.unavailable-group .reason-list { margin-top: 0.25rem; }
+.substitute-list { gap: 1.25rem; }

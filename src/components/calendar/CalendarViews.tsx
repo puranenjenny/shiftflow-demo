@@ -1,8 +1,8 @@
 import { formatDateFi, formatMinutes, weekdayName } from '../../domain/dates'
 import type { SchedulingData } from '../../domain/availability'
 import { absenceRangeOn, workingHoursOn } from '../../domain/availability'
-import type { CleaningAppointment, Employee, IsoDate } from '../../domain/types'
-import { absenceLabel, STATUS_ICON, STATUS_LABEL } from './messages'
+import type { AbsenceCategory, CleaningAppointment, Employee, IsoDate, TimeRange } from '../../domain/types'
+import { ABSENCE_ABBR, ABSENCE_LABEL, STATUS_ICON, STATUS_LABEL } from './messages'
 
 interface CardProps {
   appointment: CleaningAppointment
@@ -54,13 +54,51 @@ export function AvailabilityInfo({ employee, date, data }: { employee: Employee;
       ) : (
         <li>Vapaapäivä</li>
       )}
-      {absences.map((a) => (
-        <li key={a.id} className="absence-line">
-          <span aria-hidden="true">⛔ </span>
-          Poissa: {a.reason} ({a.timeRange ? absenceLabel(a.startDate, a.endDate, a.timeRange) : 'koko päivä'})
+      {absences.length > 0 && (
+        <li>
+          <AbsenceMarks items={absences.map((a) => ({ id: a.id, category: a.category, timeRange: a.timeRange }))} />
         </li>
-      ))}
+      )}
     </ul>
+  )
+}
+
+interface AbsenceMark {
+  id: string
+  category: AbsenceCategory
+  timeRange?: TimeRange
+  name?: string
+}
+
+/** Compact absence list: one row per absence, short category code, full category name for assistive technology. */
+function AbsenceMarks({ items }: { items: AbsenceMark[] }) {
+  return (
+    <div className="absence-line">
+      <span aria-hidden="true">⛔ </span>
+      <strong>Poissa:</strong>
+      <ul className="absence-rows">
+        {items.map((m) => (
+          <li key={m.id}>
+            {m.name && <span>{m.name} </span>}
+            <span className="visually-hidden">{ABSENCE_LABEL[m.category]}</span>
+            <span aria-hidden="true" title={ABSENCE_LABEL[m.category]}>
+              ({ABSENCE_ABBR[m.category]})
+            </span>
+            {m.timeRange && ` ${formatMinutes(m.timeRange.startMinutes)}–${formatMinutes(m.timeRange.endMinutes)}`}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** Shared legend for the absence abbreviations shown in the calendars. */
+export function AbsenceLegend() {
+  return (
+    <p className="hint absence-legend">
+      <span aria-hidden="true">⛔ </span>
+      {(Object.keys(ABSENCE_ABBR) as AbsenceCategory[]).map((c) => `(${ABSENCE_ABBR[c]}) ${ABSENCE_LABEL[c]}`).join(' · ')}
+    </p>
   )
 }
 
@@ -101,7 +139,7 @@ export function WeekView({ data, date, today, employees, selectedId, onSelect, o
         const items = appointmentsFor(data, employees, day)
         const absent = data.absences.flatMap((a) => {
           const e = employees.find((x) => x.id === a.employeeId)
-          return e && !single && absenceRangeOn(a, day) ? [`${e.name} (${a.reason})`] : []
+          return e && !single && absenceRangeOn(a, day) ? [{ id: a.id, category: a.category, timeRange: a.timeRange, name: e.name }] : []
         })
         const classes = ['day-column']
         if (day === today) classes.push('is-today')
@@ -118,11 +156,7 @@ export function WeekView({ data, date, today, employees, selectedId, onSelect, o
               )}
             </h3>
             {single && <AvailabilityInfo employee={single} date={day} data={data} />}
-            {absent.length > 0 && (
-              <p className="absence-line">
-                <span aria-hidden="true">⛔ </span>Poissa: {absent.join(', ')}
-              </p>
-            )}
+            {absent.length > 0 && <AbsenceMarks items={absent} />}
             {items.length === 0 ? (
               <p className="empty">Ei ajanvarauksia</p>
             ) : (
