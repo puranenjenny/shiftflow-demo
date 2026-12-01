@@ -44,35 +44,32 @@ export function createSeedData(today: IsoDate): DemoData {
       name: 'Aino Virtanen',
       role: 'Siivooja',
       workingHours: shifts(MON_FRI, hm(7), hm(15)),
-      breakWindow: { startMinutes: hm(11), endMinutes: hm(11, 30) },
     },
     {
       id: 'emp-mika',
       name: 'Mika Korhonen',
       role: 'Siivooja',
       workingHours: shifts(MON_FRI, hm(8), hm(16)),
-      breakWindow: { startMinutes: hm(12), endMinutes: hm(12, 30) },
     },
     {
       id: 'emp-sari',
       name: 'Sari Lehtonen',
       role: 'Siivooja (iltavuoro)',
-      workingHours: shifts(MON_FRI, hm(12), hm(20)),
-      breakWindow: { startMinutes: hm(15, 30), endMinutes: hm(16) },
+      // Wed–Sun evening shifts; Monday and Tuesday off.
+      workingHours: shifts([2, 3, 4, 5, 6], hm(12), hm(20)),
     },
     {
       id: 'emp-joonas',
       name: 'Joonas Mäkelä',
       role: 'Siivooja',
       workingHours: shifts([1, 2, 3, 4, 5], hm(8), hm(16)),
-      breakWindow: { startMinutes: hm(12), endMinutes: hm(12, 30) },
     },
     {
       id: 'emp-liisa',
       name: 'Liisa Heikkinen',
       role: 'Siivooja (osa-aikainen)',
-      workingHours: shifts([0, 1, 2, 4], hm(9), hm(15)),
-      breakWindow: { startMinutes: hm(11, 30), endMinutes: hm(12) },
+      // Part-time: Mon, Tue, Wed, Fri and Sun.
+      workingHours: shifts([0, 1, 2, 4, 6], hm(9), hm(15)),
     },
   ]
 
@@ -118,8 +115,9 @@ export function createSeedData(today: IsoDate): DemoData {
     apt('m4', 'emp-mika', 'cus-vuosaari', 2, hm(13), hm(16), 'Perussiivous'),
     apt('m5', 'emp-mika', 'cus-munkki', 3, hm(8), hm(12), 'Toimistosiivous'),
     // Sari
-    apt('s1', 'emp-sari', 'cus-munkki', 0, hm(12, 30), hm(15, 30), 'Toimistosiivous'),
+    apt('s1', 'emp-sari', 'cus-munkki', 5, hm(12, 30), hm(15, 30), 'Toimistosiivous'),
     apt('s3', 'emp-sari', 'cus-kallio', 3, hm(17), hm(20), 'Iltasiivous'),
+    apt('s4', 'emp-sari', 'cus-hertsi', 6, hm(13), hm(15, 30), 'Päiväkodin siivous'),
     // Joonas
     apt('j1', 'emp-joonas', 'cus-hertsi', 1, hm(8), hm(11), 'Päiväkodin siivous'),
     apt('j2', 'emp-joonas', 'cus-hertsi', 2, hm(12, 30), hm(16), 'Päiväkodin siivous'),
@@ -130,6 +128,7 @@ export function createSeedData(today: IsoDate): DemoData {
     apt('l2', 'emp-liisa', 'cus-kamppi', 2, hm(9), hm(11), 'Vastaanottotilojen siivous'),
     apt('l3', 'emp-liisa', 'cus-munkki', 2, hm(12), hm(15), 'Perussiivous'),
     apt('l4', 'emp-liisa', 'cus-pasila', 4, hm(12), hm(15), 'Porrassiivous'),
+    apt('l5', 'emp-liisa', 'cus-kamppi', 6, hm(12), hm(15), 'Vastaanottotilojen siivous'),
   ]
 
   const absences: EmployeeAbsence[] = [

@@ -2,7 +2,7 @@ import { formatDateFi, formatMinutes, weekdayName } from '../../domain/dates'
 import type { SchedulingData } from '../../domain/availability'
 import { absenceRangeOn, workingHoursOn } from '../../domain/availability'
 import type { CleaningAppointment, Employee, IsoDate } from '../../domain/types'
-import { absenceLabel, needsAttention, STATUS_ICON, STATUS_LABEL } from './messages'
+import { absenceLabel, STATUS_ICON, STATUS_LABEL } from './messages'
 
 interface CardProps {
   appointment: CleaningAppointment
@@ -16,7 +16,8 @@ export function AppointmentCard({ appointment: a, data, showEmployee, selected, 
   const customer = data.customers.find((c) => c.id === a.customerId)
   const employee = data.employees.find((e) => e.id === a.employeeId)
   const classes = ['appt-card']
-  if (needsAttention(a.status)) classes.push('appt-attention')
+  if (a.status === 'replacement-requested') classes.push('appt-pending')
+  if (a.status === 'needs-substitute') classes.push('appt-unresolved')
   if (a.status === 'cancelled') classes.push('appt-cancelled')
   if (selected) classes.push('appt-selected')
   return (
@@ -30,10 +31,8 @@ export function AppointmentCard({ appointment: a, data, showEmployee, selected, 
         {formatMinutes(a.startMinutes)}–{formatMinutes(a.endMinutes)}
       </span>
       <span className="appt-customer">{customer?.name ?? 'Tuntematon asiakas'}</span>
-      <span className="appt-meta">
-        {customer?.district}
-        {showEmployee && employee ? ` · ${employee.name}` : ''}
-      </span>
+      {showEmployee && employee && <span className="appt-meta">{employee.name}</span>}
+      {customer?.district && <span className="appt-meta">{customer.district}</span>}
       <span className="appt-status">
         <span aria-hidden="true">{STATUS_ICON[a.status]} </span>
         {STATUS_LABEL[a.status]}
@@ -54,11 +53,6 @@ export function AvailabilityInfo({ employee, date, data }: { employee: Employee;
         </li>
       ) : (
         <li>Vapaapäivä</li>
-      )}
-      {hours && employee.breakWindow && (
-        <li>
-          Tauko {formatMinutes(employee.breakWindow.startMinutes)}–{formatMinutes(employee.breakWindow.endMinutes)}
-        </li>
       )}
       {absences.map((a) => (
         <li key={a.id} className="absence-line">
@@ -93,8 +87,8 @@ export function dayHeading(date: IsoDate, today: IsoDate, selected: IsoDate) {
   return (
     <>
       {weekdayName(date)} {formatDateFi(date, false)}
-      {date === today && <span className="badge badge-today"> Tänään</span>}
-      {date === selected && <span className="badge badge-selected"> Valittu</span>}
+      {date === today && <span className="today-text"> · Tänään</span>}
+      {date === selected && <span className="visually-hidden"> (valittu päivä)</span>}
     </>
   )
 }

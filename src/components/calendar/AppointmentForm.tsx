@@ -2,54 +2,89 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { checkAllEmployees, checkEmployeeAvailability } from '../../domain/availability'
 import type { UnavailableReason } from '../../domain/availability'
+import { checkBreakWarnings } from '../../domain/breakWarnings'
 import { buildAppointment, nextAppointmentId } from '../../domain/appointments'
-import { parseTime } from '../../domain/dates'
-import type { IsoDate } from '../../domain/types'
+import { formatMinutes, parseTime } from '../../domain/dates'
+import type { CleaningAppointment, IsoDate } from '../../domain/types'
 import { useApp } from '../../state/AppContext'
-import { reasonMessage } from './messages'
+import { currentFeedback, formKey } from './feedback'
+import type { KeyedFeedback } from './feedback'
+import { reasonMessage, relevantReasons, warningMessage } from './messages'
+
+const NO_ERRORS: string[] = []
 
 interface Props {
-  /** Defaults taken from the calendar; changing them updates the form. */
+  /** Defaults taken from the calendar; changing them updates the form (create mode). */
   defaultDate: IsoDate
   defaultEmployeeId: string | null
+  /** Appointment being edited; omit to create a new one. Remount with a new `key` when it changes. */
+  editing?: CleaningAppointment
   onCreated: (appointmentId: string, date: IsoDate) => void
+  onSaved: (appointmentId: string, date: IsoDate) => void
+  onCancelEdit: () => void
+  /** Called when the user changes any form value, so the parent can clear outdated feedback. */
+  onInputChange: () => void
 }
 
-export function AppointmentForm({ defaultDate, defaultEmployeeId, onCreated }: Props) {
+export function AppointmentForm({ defaultDate, defaultEmployeeId, editing, onCreated, onSaved, onCancelEdit, onInputChange }: Props) {
   const { state, dispatch } = useApp()
   const { data } = state
-  const [customerId, setCustomerId] = useState('')
-  const [date, setDate] = useState(defaultDate)
-  const [start, setStart] = useState('09:00')
-  const [end, setEnd] = useState('11:00')
-  const [employeeId, setEmployeeId] = useState(defaultEmployeeId ?? data.employees[0]?.id ?? '')
-  const [errors, setErrors] = useState<string[]>([])
-  const [success, setSuccess] = useState('')
+  const [customerId, setCustomerId] = useState(editing?.customerId ?? '')
+  const [date, setDate] = useState(editing?.date ?? defaultDate)
+  const [start, setStart] = useState(editing ? formatMinutes(editing.startMinutes) : '09:00')
+  const [end, setEnd] = useState(editing ? formatMinutes(editing.endMinutes) : '11:00')
+  const [employeeId, setEmployeeId] = useState(editing?.employeeId ?? defaultEmployeeId ?? data.employees[0]?.id ?? '')
+  const inputKey = formKey(customerId, date, start, end, employeeId)
+  // Feedback belongs to the values it was produced for; once any input changes it is outdated.
+  const [errorState, setErrorState] = useState<KeyedFeedback<string[]>>({ key: '', value: NO_ERRORS })
+  const setErrors = (messages: string[]) => setErrorState({ key: inputKey, value: messages })
+  const errors = currentFeedback(errorState, inputKey, NO_ERRORS)
+  const [successState, setSuccessState] = useState<KeyedFeedback<string>>({ key: '', value: '' })
+  const success = currentFeedback(successState, inputKey, '')
+  const previousKey = useRef(inputKey)
+  useEffect(() => {
+    if (previousKey.current === inputKey) return
+    previousKey.current = inputKey
+    setSuccessState((s) => (s.key === inputKey ? s : { key: '', value: '' }))
+    onInputChange()
+  }, [inputKey, onInputChange])
   const errorRef = useRef<HTMLDivElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
 
-  // Follow the calendar selection when it changes.
+  // Follow the calendar selection when it changes (create mode only).
   const [prevDefaults, setPrevDefaults] = useState({ defaultDate, defaultEmployeeId })
   if (prevDefaults.defaultDate !== defaultDate || prevDefaults.defaultEmployeeId !== defaultEmployeeId) {
     setPrevDefaults({ defaultDate, defaultEmployeeId })
-    setDate(defaultDate)
-    if (defaultEmployeeId) setEmployeeId(defaultEmployeeId)
+    if (!editing) {
+      setDate(defaultDate)
+      if (defaultEmployeeId) setEmployeeId(defaultEmployeeId)
+    }
   }
 
   useEffect(() => {
     if (errors.length > 0) errorRef.current?.focus()
   }, [errors])
 
+  useEffect(() => {
+    if (editing) headingRef.current?.focus()
+  }, [editing])
+
   const startMinutes = parseTime(start)
   const endMinutes = parseTime(end)
   const canPreview = Boolean(customerId && date && startMinutes !== null && endMinutes !== null)
   const availability =
     canPreview && startMinutes !== null && endMinutes !== null
-      ? checkAllEmployees(data, { customerId, date, startMinutes, endMinutes })
+      ? checkAllEmployees(data, { customerId, date, startMinutes, endMinutes }, { ignoreAppointmentId: editing?.id })
+      : []
+  const selected = availability.find((r) => r.employee.id === employeeId)
+  const warnings =
+    selected && selected.reasons.length === 0 && startMinutes !== null && endMinutes !== null
+      ? checkBreakWarnings(data, { customerId, employeeId, date, startMinutes, endMinutes }, { ignoreAppointmentId: editing?.id })
       : []
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    setSuccess('')
+    setSuccessState({ key: '', value: '' })
     const problems: string[] = []
     if (!customerId) problems.push('Valitse asiakas.')
     if (!date) problems.push('Valitse päivämäärä.')
@@ -58,24 +93,34 @@ export function AppointmentForm({ defaultDate, defaultEmployeeId, onCreated }: P
     if (!employeeId) problems.push('Valitse työntekijä.')
     if (problems.length === 0 && startMinutes !== null && endMinutes !== null) {
       const proposal = { customerId, employeeId, date, startMinutes, endMinutes }
-      const reasons: UnavailableReason[] = checkEmployeeAvailability(data, proposal)
+      const reasons: UnavailableReason[] = checkEmployeeAvailability(data, proposal, {
+        ignoreAppointmentId: editing?.id,
+      })
       if (reasons.length === 0) {
+        setErrors([])
+        if (editing) {
+          dispatch({ type: 'update-appointment', appointmentId: editing.id, changes: proposal })
+          onSaved(editing.id, date)
+          return
+        }
         const id = nextAppointmentId(data.appointments)
         dispatch({ type: 'create-appointment', appointment: buildAppointment(id, proposal) })
-        setErrors([])
         setCustomerId('')
-        setSuccess('Käynti on lisätty kalenteriin.')
+        // Keyed to the values after the customer reset, so the message survives only until the next edit.
+        setSuccessState({ key: formKey('', date, start, end, employeeId), value: 'Käynti on lisätty kalenteriin.' })
         onCreated(id, date)
         return
       }
-      problems.push(...reasons.map((r) => reasonMessage(r, data)))
+      problems.push(...relevantReasons(reasons).map((r) => reasonMessage(r, data)))
     }
     setErrors(problems)
   }
 
   return (
     <section className="panel" aria-labelledby="form-heading">
-      <h3 id="form-heading">Uusi siivouskäynti</h3>
+      <h3 id="form-heading" ref={headingRef} tabIndex={-1}>
+        {editing ? 'Muokkaa siivouskäyntiä' : 'Uusi siivouskäynti'}
+      </h3>
       <form onSubmit={submit} noValidate>
         <div className="field">
           <label htmlFor="apt-customer">Asiakas</label>
@@ -107,6 +152,7 @@ export function AppointmentForm({ defaultDate, defaultEmployeeId, onCreated }: P
           {data.employees.map((employee) => {
             const result = availability.find((r) => r.employee.id === employee.id)
             const free = result ? result.reasons.length === 0 : null
+            const shown = result ? relevantReasons(result.reasons) : []
             return (
               <div key={employee.id} className="radio-option">
                 <label>
@@ -121,9 +167,9 @@ export function AppointmentForm({ defaultDate, defaultEmployeeId, onCreated }: P
                   {free === true && <span className="avail avail-yes"> ✓ Vapaa</span>}
                   {free === false && <span className="avail avail-no"> ✕ Ei vapaana</span>}
                 </label>
-                {result && result.reasons.length > 0 && (
+                {shown.length > 0 && (
                   <ul className="reason-list">
-                    {result.reasons.map((r, i) => (
+                    {shown.map((r, i) => (
                       <li key={i}>{reasonMessage(r, data)}</li>
                     ))}
                   </ul>
@@ -133,9 +179,19 @@ export function AppointmentForm({ defaultDate, defaultEmployeeId, onCreated }: P
           })}
           {!canPreview && <p className="hint">Valitse asiakas ja aika nähdäksesi työntekijöiden vapaat ajat.</p>}
         </fieldset>
+        {warnings.length > 0 && (
+          <div className="form-warnings" role="note">
+            {warnings.map((w) => (
+              <p key={w.code}>
+                <span aria-hidden="true">ℹ </span>
+                {warningMessage(w)}
+              </p>
+            ))}
+          </div>
+        )}
         {errors.length > 0 && (
           <div ref={errorRef} tabIndex={-1} role="alert" className="form-errors">
-            <p>Käyntiä ei voitu lisätä:</p>
+            <p>{editing ? 'Muutoksia ei voitu tallentaa:' : 'Käyntiä ei voitu lisätä:'}</p>
             <ul>
               {errors.map((message, i) => (
                 <li key={i}>{message}</li>
@@ -148,9 +204,16 @@ export function AppointmentForm({ defaultDate, defaultEmployeeId, onCreated }: P
             ✓ {success}
           </p>
         )}
-        <button type="submit" className="btn btn-primary">
-          Lisää käynti
-        </button>
+        <div className="form-actions">
+          <button type="submit" className="btn btn-primary">
+            {editing ? 'Tallenna muutokset' : 'Lisää käynti'}
+          </button>
+          {editing && (
+            <button type="button" className="btn" onClick={onCancelEdit}>
+              Peruuta muokkaus
+            </button>
+          )}
+        </div>
       </form>
     </section>
   )

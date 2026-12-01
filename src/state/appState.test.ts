@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { appReducer, createInitialState, resolveInitialState } from './appState'
 import { addDays, startOfWeek, weekdayOf } from '../domain/dates'
 import { createSeedData } from '../domain/seedData'
+import { checkEmployeeAvailability, type UnavailableReason } from '../domain/availability'
+import { relevantReasons } from '../components/calendar/messages'
 import { loadState, saveState, STORAGE_KEY, STORAGE_VERSION } from './storage'
 
 function memoryStorage(initial: Record<string, string> = {}): Storage {
@@ -56,7 +58,7 @@ describe('storage', () => {
     expect(bad('{not json')).toEqual({ status: 'invalid' })
     expect(bad('null')).toEqual({ status: 'invalid' })
     expect(bad('{"version":99}')).toEqual({ status: 'invalid' })
-    expect(bad('{"version":2,"state":{"data":{"employees":[]}}}')).toEqual({ status: 'invalid' })
+    expect(bad('{"version":3,"state":{"data":{"employees":[]}}}')).toEqual({ status: 'invalid' })
   })
 
   it('treats saves from an older storage version as outdated', () => {
@@ -186,6 +188,19 @@ describe('create-appointment', () => {
     expect(reloaded.data.appointments.some((a) => a.id === candidate.id)).toBe(true)
   })
 
+  it('accepts Joonas 11:30-12:30 in Kallio after 08:00-11:00 in Herttoniemi (exact 30 min travel), despite duration warnings', () => {
+    const s0 = createInitialState(today)
+    const tuesday = addDays(monday, 1)
+    const proposal = { customerId: 'cus-kallio', employeeId: 'emp-joonas', date: tuesday, startMinutes: 11 * 60 + 30, endMinutes: 12 * 60 + 30 }
+    expect(checkEmployeeAvailability(s0.data, proposal)).toEqual([])
+    expect(checkEmployeeAvailability(s0.data, { ...proposal, startMinutes: 11 * 60 + 29 }).map((r) => r.code)).toEqual(['insufficient-travel'])
+    const s1 = appReducer(s0, {
+      type: 'create-appointment',
+      appointment: { id: 'apt-regression', ...proposal, service: 'Siivouskäynti', status: 'scheduled' },
+    })
+    expect(s1.data.appointments.some((a) => a.id === 'apt-regression')).toBe(true)
+  })
+
   it('rejects an invalid appointment and duplicate ids without changing state', () => {
     const s0 = createInitialState(today)
     const outside = { ...valid, startMinutes: 3 * 60, endMinutes: 4 * 60 }
@@ -199,5 +214,115 @@ describe('create-appointment', () => {
     const broken = { ...s, data: { ...s.data, appointments: [{ id: 'x' }] } }
     const storage = memoryStorage({ [STORAGE_KEY]: JSON.stringify(broken) })
     expect(loadState(storage).status).toBe('invalid')
+  })
+})
+
+describe('update-appointment and cancel-appointment', () => {
+  const today = '2026-03-04'
+  const s0 = createInitialState(today)
+  const target = s0.data.appointments.find(
+    (a) => a.status === 'scheduled' && a.endMinutes - a.startMinutes >= 120,
+  )!
+  const changes = (patch: Partial<typeof target> = {}) => ({
+    customerId: target.customerId,
+    date: target.date,
+    startMinutes: target.startMinutes,
+    endMinutes: target.endMinutes,
+    employeeId: target.employeeId,
+    ...patch,
+  })
+  const find = (s: typeof s0, id: string) => s.data.appointments.find((a) => a.id === id)!
+
+  it('saves an edit, keeps the id and does not conflict with itself', () => {
+    const same = appReducer(s0, { type: 'update-appointment', appointmentId: target.id, changes: changes() })
+    expect(same).not.toBe(s0)
+    const shorter = appReducer(s0, {
+      type: 'update-appointment',
+      appointmentId: target.id,
+      changes: changes({ endMinutes: target.endMinutes - 30 }),
+    })
+    const edited = find(shorter, target.id)
+    expect(edited.id).toBe(target.id)
+    expect(edited.endMinutes).toBe(target.endMinutes - 30)
+    expect(shorter.data.appointments).toHaveLength(s0.data.appointments.length)
+  })
+
+  it('changes the customer within the same district', () => {
+    const original = s0.data.customers.find((c) => c.id === target.customerId)!
+    const other = s0.data.customers.find((c) => c.id !== original.id && c.district === original.district)
+    if (!other) return
+    const s1 = appReducer(s0, { type: 'update-appointment', appointmentId: target.id, changes: changes({ customerId: other.id }) })
+    expect(find(s1, target.id).customerId).toBe(other.id)
+  })
+
+  it('rejects an invalid edit without changing state', () => {
+    const outside = changes({ startMinutes: 3 * 60, endMinutes: 4 * 60 })
+    expect(appReducer(s0, { type: 'update-appointment', appointmentId: target.id, changes: outside })).toBe(s0)
+    const tooShort = changes({ endMinutes: target.startMinutes + 15 })
+    expect(appReducer(s0, { type: 'update-appointment', appointmentId: target.id, changes: tooShort })).toBe(s0)
+    expect(appReducer(s0, { type: 'update-appointment', appointmentId: 'missing', changes: changes() })).toBe(s0)
+  })
+
+  it('cancels instead of deleting, and rejects repeated cancel and editing', () => {
+    const s1 = appReducer(s0, { type: 'cancel-appointment', appointmentId: target.id })
+    expect(s1.data.appointments).toHaveLength(s0.data.appointments.length)
+    expect(find(s1, target.id).status).toBe('cancelled')
+    expect(appReducer(s1, { type: 'cancel-appointment', appointmentId: target.id })).toBe(s1)
+    expect(appReducer(s1, { type: 'update-appointment', appointmentId: target.id, changes: changes() })).toBe(s1)
+  })
+
+  it('lets cancelled appointments stop blocking availability and travel', () => {
+    const proposal = {
+      customerId: target.customerId,
+      date: target.date,
+      startMinutes: target.startMinutes,
+      endMinutes: target.endMinutes,
+    }
+    const employee = s0.data.employees.find((e) => e.id === target.employeeId)!
+    const before = checkEmployeeAvailability(s0.data, { ...proposal, employeeId: employee.id })
+    expect(before.some((r) => r.code === 'overlap')).toBe(true)
+    const s1 = appReducer(s0, { type: 'cancel-appointment', appointmentId: target.id })
+    expect(checkEmployeeAvailability(s1.data, { ...proposal, employeeId: employee.id })).toEqual([])
+  })
+
+  it('removes only cancelled appointments and persists the removal', () => {
+    expect(appReducer(s0, { type: 'delete-appointment', appointmentId: target.id })).toBe(s0)
+    expect(appReducer(s0, { type: 'delete-appointment', appointmentId: 'missing' })).toBe(s0)
+    const cancelled = appReducer(s0, { type: 'cancel-appointment', appointmentId: target.id })
+    const removed = appReducer(cancelled, { type: 'delete-appointment', appointmentId: target.id })
+    expect(removed.data.appointments).toHaveLength(s0.data.appointments.length - 1)
+    expect(removed.data.appointments.some((a) => a.id === target.id)).toBe(false)
+    const storage = memoryStorage()
+    saveState(removed, storage)
+    const reloaded = resolveInitialState(loadState(storage), today)
+    expect(reloaded.data.appointments.some((a) => a.id === target.id)).toBe(false)
+  })
+
+  it('persists edited and cancelled appointments through storage', () => {
+    const edited = appReducer(s0, {
+      type: 'update-appointment',
+      appointmentId: target.id,
+      changes: changes({ endMinutes: target.endMinutes - 30 }),
+    })
+    const other = s0.data.appointments.find((a) => a.id !== target.id && a.status === 'scheduled')!
+    const s1 = appReducer(edited, { type: 'cancel-appointment', appointmentId: other.id })
+    const storage = memoryStorage()
+    saveState(s1, storage)
+    const reloaded = resolveInitialState(loadState(storage), today)
+    expect(find(reloaded, target.id).endMinutes).toBe(target.endMinutes - 30)
+    expect(find(reloaded, other.id).status).toBe('cancelled')
+  })
+})
+
+describe('relevantReasons', () => {
+  const r = (code: string, extra: object = {}) => ({ code, ...extra }) as unknown as UnavailableReason
+  it('shows only the day-off reason on days off', () => {
+    expect(relevantReasons([r('overlap'), r('day-off'), r('overlap')]).map((x) => x.code)).toEqual(['day-off'])
+  })
+  it('shows a single full-day absence reason and keeps partial-day absences with other reasons', () => {
+    const full = [r('overlap'), r('absence', { fullDay: true }), r('absence', { fullDay: true })]
+    expect(relevantReasons(full)).toHaveLength(1)
+    const partial = [r('overlap'), r('absence', { fullDay: false })]
+    expect(relevantReasons(partial)).toHaveLength(2)
   })
 })

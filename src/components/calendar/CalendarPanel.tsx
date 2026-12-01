@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { addDays, formatDateFi, isoWeekNumber, toIsoDate, weekDates } from '../../domain/dates'
 import type { IsoDate } from '../../domain/types'
 import { useApp } from '../../state/AppContext'
@@ -15,13 +15,16 @@ interface Props {
 }
 
 export function CalendarPanel({ fixedEmployeeId, allowCreate = false }: Props) {
-  const { state } = useApp()
+  const { state, dispatch } = useApp()
   const { data } = state
   const [today] = useState<IsoDate>(() => toIsoDate(new Date()))
   const [view, setView] = useState<ViewMode>('week')
   const [date, setDate] = useState<IsoDate>(today)
   const [filter, setFilter] = useState('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [flash, setFlash] = useState<string | null>(null)
+  const clearFlash = useCallback(() => setFlash(null), [])
 
   const employeeFilter = fixedEmployeeId ?? filter
   const employees = data.employees.filter((e) => employeeFilter === 'all' || e.id === employeeFilter)
@@ -32,7 +35,49 @@ export function CalendarPanel({ fixedEmployeeId, allowCreate = false }: Props) {
       ? `Viikko ${isoWeekNumber(date)} · ${formatDateFi(days[0] ?? date, false)}–${formatDateFi(days[6] ?? date)}`
       : formatDateFi(date)
   const selected = data.appointments.find((a) => a.id === selectedId) ?? null
-  const shared = { data, date, today, employees, selectedId, onSelect: setSelectedId }
+  const editing = allowCreate && editingId ? (data.appointments.find((a) => a.id === editingId) ?? null) : null
+  const shared = {
+    data,
+    date,
+    today,
+    employees,
+    selectedId,
+    onSelect: (id: string) => {
+      setSelectedId(id)
+      setEditingId(null)
+      setFlash(null)
+    },
+  }
+  const details = selected && (
+    <AppointmentDetails
+      appointment={selected}
+      data={data}
+      onClose={() => {
+        setSelectedId(null)
+        setEditingId(null)
+      }}
+      onEdit={allowCreate ? () => { setEditingId(selected.id); setFlash(null) } : undefined}
+      onCancelAppointment={
+        allowCreate
+          ? () => {
+              dispatch({ type: 'cancel-appointment', appointmentId: selected.id })
+              setEditingId(null)
+              setFlash('Käynti on peruttu.')
+            }
+          : undefined
+      }
+      onDeleteAppointment={
+        allowCreate
+          ? () => {
+              dispatch({ type: 'delete-appointment', appointmentId: selected.id })
+              setSelectedId(null)
+              setEditingId(null)
+              setFlash('Käynti on poistettu kalenterista.')
+            }
+          : undefined
+      }
+    />
+  )
 
   return (
     <div className={allowCreate ? 'calendar-layout' : 'calendar-layout calendar-layout--single'}>
@@ -74,27 +119,39 @@ export function CalendarPanel({ fixedEmployeeId, allowCreate = false }: Props) {
         <h3 className="range-label" aria-live="polite">
           {label}
         </h3>
-        {!allowCreate && selected && (
-          <AppointmentDetails appointment={selected} data={data} onClose={() => setSelectedId(null)} />
-        )}
         {view === 'week' ? (
           <WeekView {...shared} days={days} onOpenDay={(d) => { setDate(d); setView('day') }} />
         ) : (
           <DayView {...shared} />
         )}
+        {!allowCreate && details && <div className="details-below">{details}</div>}
       </div>
       <div className="calendar-side">
-        {allowCreate && selected && (
-          <AppointmentDetails appointment={selected} data={data} onClose={() => setSelectedId(null)} />
+        {allowCreate && (
+          <p role="status" className={flash ? 'form-success panel flash' : 'visually-hidden'}>
+            {flash}
+          </p>
         )}
+        {allowCreate && details}
         {allowCreate && (
           <AppointmentForm
+            key={editing?.id ?? 'new'}
+            editing={editing ?? undefined}
             defaultDate={date}
             defaultEmployeeId={employeeFilter === 'all' ? null : employeeFilter}
             onCreated={(id, createdDate) => {
+              setFlash(null)
               setDate(createdDate)
               setSelectedId(id)
             }}
+            onSaved={(id, savedDate) => {
+              setEditingId(null)
+              setDate(savedDate)
+              setSelectedId(id)
+              setFlash('Käynti on päivitetty.')
+            }}
+            onCancelEdit={() => setEditingId(null)}
+            onInputChange={clearFlash}
           />
         )}
       </div>

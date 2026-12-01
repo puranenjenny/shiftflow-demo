@@ -1,4 +1,5 @@
 import { weekdayOf } from './dates'
+import type { BreakRules } from './breakRules'
 import type { DemoData } from './seedData'
 import { DEFAULT_TRAVEL_RULES, travelBufferMinutes } from './travelRules'
 import type { TravelRules } from './travelRules'
@@ -38,15 +39,14 @@ export type UnavailableReason =
   | { code: 'too-short'; minimumMinutes: Minutes }
   | { code: 'day-off' }
   | { code: 'outside-working-hours'; workingHours: TimeRange }
-  | { code: 'break-conflict'; breakWindow: TimeRange }
-  | { code: 'absence'; absenceId: string; absenceReason: string }
+  | { code: 'absence'; absenceId: string; absenceReason: string; fullDay: boolean }
   | { code: 'overlap'; appointmentId: string }
   | {
       code: 'insufficient-travel'
       appointmentId: string
       direction: TravelDirection
       requiredMinutes: Minutes
-      /** Longest continuous free stretch between the two appointments (breaks and absences excluded). */
+      /** Longest continuous free stretch between the two appointments (absences excluded). */
       availableMinutes: Minutes
     }
 
@@ -54,6 +54,8 @@ export interface AvailabilityOptions {
   /** Ignore this appointment, e.g. when re-validating an existing one. */
   ignoreAppointmentId?: string
   travelRules?: TravelRules
+  /** Used by checkBreakWarnings only; breaks never block availability. */
+  breakRules?: BreakRules
 }
 
 /** Half-open interval overlap: ranges that merely touch do not overlap. */
@@ -126,7 +128,7 @@ function longestFreeStretch(gap: TimeRange, blocked: TimeRange[]): Minutes {
  * Checks whether the employee can take the proposed appointment and returns every reason why not
  * (empty array = available). Travel buffers apply only between appointments on the same day, never
  * before the first or after the last one, and travel needs one continuous free stretch that does
- * not overlap a break or an absence.
+ * not overlap an absence. The recommended lunch period never restricts availability (see breakWarnings.ts).
  */
 export function checkEmployeeAvailability(
   data: SchedulingData,
@@ -150,10 +152,6 @@ export function checkEmployeeAvailability(
     reasons.push({ code: 'outside-working-hours', workingHours: hours })
   }
 
-  if (employee.breakWindow && rangesOverlap(proposal, employee.breakWindow)) {
-    reasons.push({ code: 'break-conflict', breakWindow: employee.breakWindow })
-  }
-
   const absences = data.absences.filter((a) => a.employeeId === employee.id)
   const absenceRanges: TimeRange[] = []
   for (const absence of absences) {
@@ -161,12 +159,16 @@ export function checkEmployeeAvailability(
     if (!range) continue
     absenceRanges.push(range)
     if (rangesOverlap(proposal, range)) {
-      reasons.push({ code: 'absence', absenceId: absence.id, absenceReason: absence.reason })
+      reasons.push({
+        code: 'absence',
+        absenceId: absence.id,
+        absenceReason: absence.reason,
+        fullDay: !absence.timeRange,
+      })
     }
   }
 
   const others = activeAppointmentsOf(data.appointments, employee.id, proposal.date, ignoreAppointmentId)
-  const blocked = employee.breakWindow ? [...absenceRanges, employee.breakWindow] : absenceRanges
   for (const other of others) {
     if (rangesOverlap(proposal, other)) {
       reasons.push({ code: 'overlap', appointmentId: other.id })
@@ -181,7 +183,7 @@ export function checkEmployeeAvailability(
     const gap: TimeRange = before
       ? { startMinutes: other.endMinutes, endMinutes: proposal.startMinutes }
       : { startMinutes: proposal.endMinutes, endMinutes: other.startMinutes }
-    const available = longestFreeStretch(gap, blocked)
+    const available = longestFreeStretch(gap, absenceRanges)
     if (available < required) {
       reasons.push({
         code: 'insufficient-travel',

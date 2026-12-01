@@ -14,7 +14,6 @@ const data: SchedulingData = {
       name: 'Testi',
       role: 'Siivooja',
       workingHours: [{ weekday: 0, startMinutes: hm(8), endMinutes: hm(16) }],
-      breakWindow: { startMinutes: hm(12), endMinutes: hm(12, 30) },
     },
   ],
   customers: [
@@ -93,15 +92,6 @@ describe('checkEmployeeAvailability', () => {
       expect(codes(checkEmployeeAvailability(data, prop('c1', hm(9), hm(11), SAT)))).toEqual(['day-off']))
   })
 
-  describe('breaks', () => {
-    it('rejects overlap with the break', () =>
-      expect(codes(checkEmployeeAvailability(data, prop('c1', hm(11), hm(12, 15))))).toContain('break-conflict'))
-    it('allows touching the break', () => {
-      expect(checkEmployeeAvailability(data, prop('c1', hm(10), hm(12)))).toEqual([])
-      expect(checkEmployeeAvailability(data, prop('c1', hm(12, 30), hm(14)))).toEqual([])
-    })
-  })
-
   describe('absences', () => {
     const fullDay = { id: 'a', employeeId: 'e1', startDate: MON, endDate: MON, reason: 'Sairaus' }
     it('rejects any time on a full-day absence', () =>
@@ -162,16 +152,6 @@ describe('checkEmployeeAvailability', () => {
     })
     it('applies no buffer before the first or after the last appointment', () =>
       expect(checkEmployeeAvailability(data, prop('c3', hm(8), hm(9)))).toEqual([]))
-    it('requires one continuous stretch outside breaks', () => {
-      // Gap 11:45-12:45 contains the 12:00-12:30 break: 15 + 15 min free but not continuous.
-      const d = withAppt('c1', hm(10, 45), hm(11, 45))
-      const r = checkEmployeeAvailability(d, prop('c3', hm(12, 45), hm(14)))
-      expect(r).toMatchObject([{ code: 'insufficient-travel', requiredMinutes: 30, availableMinutes: 15 }])
-    })
-    it('accepts a continuous stretch next to the break', () => {
-      const d = withAppt('c1', hm(10), hm(11, 30))
-      expect(checkEmployeeAvailability(d, prop('c3', hm(12, 30), hm(14)))).toEqual([])
-    })
     it('does not count absence time as travel time', () => {
       const absence = { id: 'a', employeeId: 'e1', startDate: MON, endDate: MON, timeRange: { startMinutes: hm(10, 15), endMinutes: hm(10, 45) }, reason: 'Lääkäri' }
       const d = withAppt('c1', hm(9), hm(10), { absences: [absence] })
