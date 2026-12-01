@@ -1,4 +1,5 @@
 import type { SchedulingData, UnavailableReason } from '../../domain/availability'
+import type { BreakWarning } from '../../domain/breakWarnings'
 import { formatMinutes, formatDateFi } from '../../domain/dates'
 import type { AppointmentStatus, TimeRange } from '../../domain/types'
 
@@ -18,8 +19,14 @@ export const STATUS_ICON: Record<AppointmentStatus, string> = {
   cancelled: '✕',
 }
 
-export function needsAttention(status: AppointmentStatus): boolean {
-  return status === 'needs-substitute' || status === 'replacement-requested'
+/** UI filter: when the employee is off or fully absent that day, other conflicts (breaks, overlaps,
+ * travel) are noise, so only the blocking reason is shown. The domain keeps reporting everything.
+ */
+export function relevantReasons(reasons: UnavailableReason[]): UnavailableReason[] {
+  const dayOff = reasons.filter((r) => r.code === 'day-off')
+  if (dayOff.length > 0) return dayOff
+  const fullDayAbsence = reasons.filter((r) => r.code === 'absence' && r.fullDay)
+  return fullDayAbsence.length > 0 ? fullDayAbsence.slice(0, 1) : reasons
 }
 
 /** Translates a structured reason into a Finnish sentence. */
@@ -42,8 +49,6 @@ export function reasonMessage(reason: UnavailableReason, data: SchedulingData): 
       return 'Työntekijällä on vapaapäivä.'
     case 'outside-working-hours':
       return `Aika on työvuoron (${range(reason.workingHours)}) ulkopuolella.`
-    case 'break-conflict':
-      return `Aika osuu taukoon (${range(reason.breakWindow)}).`
     case 'absence':
       return `Työntekijä on poissa (${reason.absenceReason}).`
     case 'overlap':
@@ -53,6 +58,17 @@ export function reasonMessage(reason: UnavailableReason, data: SchedulingData): 
       return `Matka-aika ${where} käynnin (${describe(reason.appointmentId)}) kanssa ei riitä: tarvitaan ${reason.requiredMinutes} min yhtäjaksoisesti, vapaana ${reason.availableMinutes} min.`
     }
   }
+}
+
+const durationFi = (minutes: number) => {
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  return [h > 0 ? `${h} h` : '', m > 0 ? `${m} min` : ''].filter(Boolean).join(' ')
+}
+
+/** Translates a non-blocking break reminder into Finnish. */
+export function warningMessage(warning: BreakWarning): string {
+  return `Taukomuistutus: Suunniteltu työjakso on ${durationFi(warning.workMinutes)} ilman riittävää taukoa. Huolehdi vähintään ${warning.minBreakMinutes} minuutin tauosta.`
 }
 
 export function absenceLabel(startDate: string, endDate: string, timeRange?: TimeRange): string {

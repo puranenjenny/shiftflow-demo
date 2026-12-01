@@ -19,7 +19,16 @@ describe('createSeedData', () => {
     expect(data.employees).toHaveLength(5)
     expect(data.customers).toHaveLength(6)
     expect(data.appointments.length).toBeGreaterThanOrEqual(15)
-    expect(data.appointments.length).toBeLessThanOrEqual(20)
+    expect(data.appointments.length).toBeLessThanOrEqual(24)
+  })
+
+  it('has realistic schedules: at most five working days and weekend shifts', () => {
+    for (const e of data.employees) {
+      expect(new Set(e.workingHours.map((h) => h.weekday)).size, e.id).toBeLessThanOrEqual(5)
+    }
+    const weekdaysWithAppointments = new Set(data.appointments.map((a) => weekdayOf(a.date)))
+    expect(weekdaysWithAppointments.has(5)).toBe(true)
+    expect(weekdaysWithAppointments.has(6)).toBe(true)
   })
 
   it('is deterministic and week-relative', () => {

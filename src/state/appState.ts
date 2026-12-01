@@ -3,6 +3,7 @@ import { createSeedData } from '../domain/seedData'
 import { startOfWeek, toIsoDate } from '../domain/dates'
 import type { IsoDate, CleaningAppointment } from '../domain/types'
 import { checkEmployeeAvailability } from '../domain/availability'
+import type { AppointmentProposal } from '../domain/availability'
 
 export type Role = 'supervisor' | 'employee'
 
@@ -18,11 +19,17 @@ export interface AppState {
   notice: Notice | null
 }
 
+export type AppointmentAction =
+  | { type: 'create-appointment'; appointment: CleaningAppointment }
+  | { type: 'update-appointment'; appointmentId: string; changes: AppointmentProposal }
+  | { type: 'cancel-appointment'; appointmentId: string }
+  | { type: 'delete-appointment'; appointmentId: string }
+
 export type AppAction =
   | { type: 'set-role'; role: Role }
   | { type: 'select-employee'; employeeId: string }
   | { type: 'reset-demo'; today: string }
-  | { type: 'create-appointment'; appointment: CleaningAppointment }
+  | AppointmentAction
   | { type: 'dismiss-notice' }
 
 export function createInitialState(today: string = toIsoDate(new Date())): AppState {
@@ -34,6 +41,11 @@ export function createInitialState(today: string = toIsoDate(new Date())): AppSt
     selectedEmployeeId: data.employees[0]?.id ?? '',
     notice: null,
   }
+}
+
+function replaceAppointment(state: AppState, updated: CleaningAppointment): AppState {
+  const appointments = state.data.appointments.map((a) => (a.id === updated.id ? updated : a))
+  return { ...state, data: { ...state.data, appointments } }
 }
 
 export function appReducer(state: AppState, action: AppAction): AppState {
@@ -50,6 +62,23 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       const reasons = checkEmployeeAvailability(state.data, { customerId, employeeId, date, startMinutes, endMinutes })
       if (duplicate || reasons.length > 0) return state // safety net: the UI validates first
       return { ...state, data: { ...state.data, appointments: [...state.data.appointments, action.appointment] } }
+    }
+    case 'update-appointment': {
+      const current = state.data.appointments.find((a) => a.id === action.appointmentId)
+      if (!current || current.status === 'cancelled') return state
+      const reasons = checkEmployeeAvailability(state.data, action.changes, { ignoreAppointmentId: current.id })
+      if (reasons.length > 0) return state
+      return replaceAppointment(state, { ...current, ...action.changes })
+    }
+    case 'cancel-appointment': {
+      const current = state.data.appointments.find((a) => a.id === action.appointmentId)
+      if (!current || current.status === 'cancelled') return state
+      return replaceAppointment(state, { ...current, status: 'cancelled' })
+    }
+    case 'delete-appointment': {
+      const current = state.data.appointments.find((a) => a.id === action.appointmentId)
+      if (!current || current.status !== 'cancelled') return state // only cancelled appointments can be removed
+      return { ...state, data: { ...state.data, appointments: state.data.appointments.filter((a) => a.id !== current.id) } }
     }
     case 'dismiss-notice':
       return { ...state, notice: null }

@@ -23,8 +23,6 @@ export interface Employee {
   name: string
   role: string
   workingHours: WorkingHours[]
-  /** Optional daily break (e.g. lunch). Never consumed by travel time. */
-  breakWindow?: TimeRange
 }
 
 export interface Customer {

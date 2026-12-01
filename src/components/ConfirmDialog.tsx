@@ -1,9 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { Fragment, useEffect, useId, useRef } from 'react'
 
 interface ConfirmDialogProps {
   open: boolean
   title: string
   description: string
+  /** Optional labelled rows shown between the title and the description. */
+  details?: { label: string; value: string }[]
   confirmLabel: string
   cancelLabel: string
   onConfirm: () => void
@@ -15,6 +17,7 @@ export function ConfirmDialog({
   open,
   title,
   description,
+  details,
   confirmLabel,
   cancelLabel,
   onConfirm,
@@ -23,6 +26,9 @@ export function ConfirmDialog({
   const ref = useRef<HTMLDialogElement>(null)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const returnFocusRef = useRef<HTMLElement | null>(null)
+  const uid = useId()
+  const titleId = `${uid}-title`
+  const descriptionId = `${uid}-description`
 
   useEffect(() => {
     const dialog = ref.current
@@ -44,21 +50,33 @@ export function ConfirmDialog({
       ref={ref}
       className="confirm-dialog"
       role="alertdialog"
-      aria-labelledby="confirm-dialog-title"
-      aria-describedby="confirm-dialog-description"
+      aria-labelledby={titleId}
+      aria-describedby={descriptionId}
       onCancel={(e) => {
         e.preventDefault()
         onCancel()
       }}
     >
-      <h2 id="confirm-dialog-title">{title}</h2>
-      <p id="confirm-dialog-description">{description}</p>
+      <h2 id={titleId}>{title}</h2>
+      {details && (
+        <dl className="dialog-details">
+          {details.map(({ label, value }) => (
+            <Fragment key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      )}
+      <p id={descriptionId} className="dialog-description">
+        {description}
+      </p>
       <div className="dialog-actions">
-        <button type="button" className="danger-button" onClick={onConfirm}>
-          {confirmLabel}
-        </button>
         <button ref={cancelRef} type="button" className="cancel-button" onClick={onCancel}>
           {cancelLabel}
+        </button>
+        <button type="button" className="danger-button" onClick={onConfirm}>
+          {confirmLabel}
         </button>
       </div>
     </dialog>

@@ -18,8 +18,12 @@ describe('App render smoke test', () => {
 
   it('renders the accessible confirmation dialog markup', () => {
     expect(html).toContain('<dialog')
-    expect(html).toContain('aria-labelledby="confirm-dialog-title"')
-    expect(html).toContain('aria-describedby="confirm-dialog-description"')
+    const labelledBy = /aria-labelledby="([^"]+-title)"/.exec(html)?.[1]
+    const describedBy = /aria-describedby="([^"]+-description)"/.exec(html)?.[1]
+    expect(labelledBy).toBeDefined()
+    expect(describedBy).toBeDefined()
+    expect(html).toContain(`id="${labelledBy}"`)
+    expect(html).toContain(`id="${describedBy}"`)
     expect(html).toContain('Peruuta')
     expect(html).toContain('alkuperäinen kuvitteellinen demodata palautetaan')
   })
