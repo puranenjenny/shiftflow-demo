@@ -84,38 +84,42 @@ export function CalendarPanel({ fixedEmployeeId, allowCreate = false }: Props) {
     <div className={allowCreate ? 'calendar-layout' : 'calendar-layout calendar-layout--single'}>
       <div className="calendar-main">
         <div className="toolbar" role="toolbar" aria-label="Kalenterin ohjaus">
-          <div className="toolbar-group">
-            <button type="button" className="btn" onClick={() => setDate(addDays(date, -step))}>
-              ← {view === 'week' ? 'Edellinen viikko' : 'Edellinen päivä'}
+          <div className="toolbar-row">
+            <div className="toolbar-group">
+              <button type="button" className="btn" aria-pressed={view === 'week'} onClick={() => setView('week')}>
+                Viikko
+              </button>
+              <button type="button" className="btn" aria-pressed={view === 'day'} onClick={() => setView('day')}>
+                Päivä
+              </button>
+            </div>
+            {!fixedEmployeeId && (
+              <div className="field toolbar-field">
+                <label htmlFor="employee-filter" className="visually-hidden">
+                  Näytä työntekijä
+                </label>
+                <select id="employee-filter" value={filter} onChange={(e) => setFilter(e.target.value)}>
+                  <option value="all">Kaikki työntekijät</option>
+                  {data.employees.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+          <div className="toolbar-row toolbar-nav">
+            <button type="button" className="btn" aria-label={view === 'week' ? 'Edellinen viikko' : 'Edellinen päivä'} onClick={() => setDate(addDays(date, -step))}>
+              ← Edellinen
             </button>
-            <button type="button" className="btn" onClick={() => setDate(today)}>
+            <button type="button" className="btn" aria-label="Siirry tähän päivään" onClick={() => setDate(today)}>
               Tänään
             </button>
-            <button type="button" className="btn" onClick={() => setDate(addDays(date, step))}>
-              {view === 'week' ? 'Seuraava viikko' : 'Seuraava päivä'} →
+            <button type="button" className="btn" aria-label={view === 'week' ? 'Seuraava viikko' : 'Seuraava päivä'} onClick={() => setDate(addDays(date, step))}>
+              Seuraava →
             </button>
           </div>
-          <div className="toolbar-group">
-            <button type="button" className="btn" aria-pressed={view === 'week'} onClick={() => setView('week')}>
-              Viikko
-            </button>
-            <button type="button" className="btn" aria-pressed={view === 'day'} onClick={() => setView('day')}>
-              Päivä
-            </button>
-          </div>
-          {!fixedEmployeeId && (
-            <div className="field toolbar-field">
-              <label htmlFor="employee-filter">Näytä työntekijä</label>
-              <select id="employee-filter" value={filter} onChange={(e) => setFilter(e.target.value)}>
-                <option value="all">Kaikki työntekijät</option>
-                {data.employees.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
         </div>
         <h3 className="range-label" aria-live="polite">
           {label}

@@ -214,10 +214,3 @@ export function checkAllEmployees(
     reasons: checkEmployeeAvailability(data, { ...proposal, employeeId: employee.id }, options),
   }))
 }
-
-/** Orders employees with the available ones first; the original order is kept within each group. */
-export function orderByAvailability<T extends { id: string }>(employees: T[], results: { employee: { id: string }; reasons: unknown[] }[]): T[] {
-  if (results.length === 0) return employees
-  const free = (id: string) => results.find((r) => r.employee.id === id)?.reasons.length === 0
-  return [...employees.filter((e) => free(e.id)), ...employees.filter((e) => !free(e.id))]
-}

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { AbsenceForm } from '../components/absences/AbsenceForm'
 import { AbsenceList } from '../components/absences/AbsenceList'
 import { RequestList } from '../components/absences/RequestList'
@@ -7,10 +8,12 @@ import { useApp } from '../state/AppContext'
 export function EmployeeView() {
   const { state, dispatch } = useApp()
   const { employees } = state.data
+  const selectedName = employees.find((e) => e.id === state.selectedEmployeeId)?.name
+  const absenceCount = state.data.absences.filter((a) => a.employeeId === state.selectedEmployeeId).length
+  const [absencesOpen, setAbsencesOpen] = useState(false)
 
   return (
     <section aria-labelledby="employee-heading">
-      <h2 id="employee-heading">Työntekijän näkymä</h2>
       <div className="field">
         <label htmlFor="employee-select">Työntekijä</label>
         <select
@@ -25,14 +28,28 @@ export function EmployeeView() {
           ))}
         </select>
       </div>
-      <div className="absence-section">
-        <RequestList employeeId={state.selectedEmployeeId} />
+      <h2 id="employee-heading">Työntekijän näkymä{selectedName && ` – ${selectedName}`}</h2>
+      <div className="employee-top">
+        <div className="employee-top-column">
+          <RequestList employeeId={state.selectedEmployeeId} />
+        </div>
+        <div className="employee-top-column">
+          <section className="panel">
+            <details
+              className="employee-absences"
+              open={absencesOpen}
+              onToggle={(e) => setAbsencesOpen(e.currentTarget.open)}
+            >
+              <summary>
+                <h3>Poissaolot ({absenceCount})</h3>
+              </summary>
+              <AbsenceForm key={state.selectedEmployeeId} audience="employee" lockedEmployeeId={state.selectedEmployeeId} embedded />
+              <hr className="employee-absences-divider" />
+              <AbsenceList employeeId={state.selectedEmployeeId} embedded />
+            </details>
+          </section>
+        </div>
       </div>
-      <CalendarPanel key={state.selectedEmployeeId} fixedEmployeeId={state.selectedEmployeeId} />
-      <div className="absence-section absence-columns">
-        <AbsenceForm key={state.selectedEmployeeId} audience="employee" lockedEmployeeId={state.selectedEmployeeId} />
-        <AbsenceList employeeId={state.selectedEmployeeId} />
-      </div>
-    </section>
+      <CalendarPanel key={state.selectedEmployeeId} fixedEmployeeId={state.selectedEmployeeId} />    </section>
   )
 }

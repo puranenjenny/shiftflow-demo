@@ -6,14 +6,30 @@ import type { BreakWarning } from './breakWarnings'
 import { DEFAULT_TRAVEL_RULES, travelBufferMinutes } from './travelRules'
 import type { CleaningAppointment, Employee, IsoDate, Minutes, TimeRange } from './types'
 
-export interface SubstituteCandidate {
+/** The part of an appointment that determines workload and travel. */
+export type AppointmentSlot = Pick<CleaningAppointment, 'customerId' | 'date' | 'startMinutes' | 'endMinutes'>
+
+export interface RankedEmployee {
   employee: Employee
   /** Scheduled active appointment minutes / available working minutes, as whole percent. */
   dailyLoadPercent: number
   weeklyLoadPercent: number
-  /** Travel buffers needed between the candidate's neighbouring appointments and this one. */
+  /** Travel buffers needed between the employee's neighbouring appointments and this one. */
   travelMinutes: Minutes
+}
+
+export interface SubstituteCandidate extends RankedEmployee {
   warnings: BreakWarning[]
+}
+
+/** Ranking: relative daily load, relative weekly load, required travel, then name. */
+function compareRanking(a: RankedEmployee, b: RankedEmployee): number {
+  return (
+    a.dailyLoadPercent - b.dailyLoadPercent ||
+    a.weeklyLoadPercent - b.weeklyLoadPercent ||
+    a.travelMinutes - b.travelMinutes ||
+    a.employee.name.localeCompare(b.employee.name, 'fi')
+  )
 }
 
 export interface SubstituteSearch {
@@ -72,8 +88,8 @@ export function workloadOf(data: SchedulingData, employee: Employee, date: IsoDa
   }
 }
 
-/** Required travel between the candidate's previous/next appointment on the day and the proposal. */
-function travelNeeded(data: SchedulingData, employee: Employee, appointment: CleaningAppointment): Minutes {
+/** Required travel between the employee's previous/next appointment on the day and the proposal. */
+function travelNeeded(data: SchedulingData, employee: Employee, appointment: AppointmentSlot): Minutes {
   const customer = data.customers.find((c) => c.id === appointment.customerId)
   if (!customer) return 0
   const day = activeAppointmentsOf(data.appointments, employee.id, appointment.date)
@@ -115,12 +131,13 @@ export function findSubstitutes(data: SchedulingData, appointment: CleaningAppoi
       warnings: checkBreakWarnings(data, proposal),
     })
   }
-  candidates.sort(
-    (a, b) =>
-      a.dailyLoadPercent - b.dailyLoadPercent ||
-      a.weeklyLoadPercent - b.weeklyLoadPercent ||
-      a.travelMinutes - b.travelMinutes ||
-      a.employee.name.localeCompare(b.employee.name, 'fi'),
-  )
+  candidates.sort(compareRanking)
   return { candidates, dayOff, unavailable }
+}
+
+/** Available employees for a proposed appointment, ranked with the same rules as substitute matching. */
+export function rankAvailableEmployees(data: SchedulingData, slot: AppointmentSlot, employees: Employee[]): RankedEmployee[] {
+  return employees
+    .map((employee) => ({ employee, ...workloadOf(data, employee, slot.date), travelMinutes: travelNeeded(data, employee, slot) }))
+    .sort(compareRanking)
 }

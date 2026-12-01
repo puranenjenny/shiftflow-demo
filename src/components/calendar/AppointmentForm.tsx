@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { checkAllEmployees, checkEmployeeAvailability, orderByAvailability } from '../../domain/availability'
+import { checkAllEmployees, checkEmployeeAvailability } from '../../domain/availability'
 import type { UnavailableReason } from '../../domain/availability'
+import { rankAvailableEmployees } from '../../domain/substitutes'
+import type { RankedEmployee } from '../../domain/substitutes'
 import { checkBreakWarnings } from '../../domain/breakWarnings'
 import { buildAppointment, nextAppointmentId } from '../../domain/appointments'
 import { formatMinutes, parseTime } from '../../domain/dates'
-import type { CleaningAppointment, IsoDate } from '../../domain/types'
+import type { CleaningAppointment, Employee, IsoDate } from '../../domain/types'
 import { useApp } from '../../state/AppContext'
+import { TimeSelect } from '../TimeSelect'
 import { currentFeedback, formKey } from './feedback'
 import type { KeyedFeedback } from './feedback'
 import { reasonMessage, relevantReasons, warningMessage } from './messages'
@@ -77,6 +80,23 @@ export function AppointmentForm({ defaultDate, defaultEmployeeId, editing, onCre
       ? checkAllEmployees(data, { customerId, date, startMinutes, endMinutes }, { ignoreAppointmentId: editing?.id })
       : []
   const selected = availability.find((r) => r.employee.id === employeeId)
+  // Rates describe the schedule before this appointment is added; the edited appointment itself is left out.
+  const ratesData = editing ? { ...data, appointments: data.appointments.filter((a) => a.id !== editing.id) } : data
+  const availableIds = new Set(availability.filter((r) => r.reasons.length === 0).map((r) => r.employee.id))
+  const ranked =
+    canPreview && startMinutes !== null && endMinutes !== null
+      ? rankAvailableEmployees(
+          ratesData,
+          { customerId, date, startMinutes, endMinutes },
+          data.employees.filter((e) => availableIds.has(e.id)),
+        )
+      : []
+  const orderedEmployees: { employee: Employee; rates?: RankedEmployee }[] = canPreview
+    ? [
+        ...ranked.map((r) => ({ employee: r.employee, rates: r })),
+        ...data.employees.filter((e) => !availableIds.has(e.id)).map((employee) => ({ employee })),
+      ]
+    : data.employees.map((employee) => ({ employee }))
   const warnings =
     selected && selected.reasons.length === 0 && startMinutes !== null && endMinutes !== null
       ? checkBreakWarnings(data, { customerId, employeeId, date, startMinutes, endMinutes }, { ignoreAppointmentId: editing?.id })
@@ -138,18 +158,12 @@ export function AppointmentForm({ defaultDate, defaultEmployeeId, editing, onCre
           <input id="apt-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
         <div className="field-row">
-          <div className="field">
-            <label htmlFor="apt-start">Alkaa</label>
-            <input id="apt-start" type="time" step={900} value={start} onChange={(e) => setStart(e.target.value)} />
-          </div>
-          <div className="field">
-            <label htmlFor="apt-end">Päättyy</label>
-            <input id="apt-end" type="time" step={900} value={end} onChange={(e) => setEnd(e.target.value)} />
-          </div>
+          <TimeSelect id="apt-start" label="Alkaa" value={start} onChange={setStart} />
+          <TimeSelect id="apt-end" label="Päättyy" value={end} onChange={setEnd} />
         </div>
         <fieldset>
           <legend>Työntekijä</legend>
-          {orderByAvailability(data.employees, availability).map((employee) => {
+          {orderedEmployees.map(({ employee, rates }) => {
             const result = availability.find((r) => r.employee.id === employee.id)
             const free = result ? result.reasons.length === 0 : null
             const shown = result ? relevantReasons(result.reasons) : []
@@ -164,9 +178,15 @@ export function AppointmentForm({ defaultDate, defaultEmployeeId, editing, onCre
                     onChange={() => setEmployeeId(employee.id)}
                   />{' '}
                   {employee.name}
-                  {free === true && <span className="avail avail-yes"> ✓ Vapaa</span>}
-                  {free === false && <span className="avail avail-no"> ✕ Ei vapaana</span>}
+                  {free === true && <span className="avail avail-yes"> ✓ Käytettävissä</span>}
+                  {free === false && <span className="avail avail-no"> ✕ Ei käytettävissä</span>}
                 </label>
+                {rates && (
+                  <p className="hint rate-line">
+                    <span className="nowrap">Päivän varausaste {rates.dailyLoadPercent} %</span> ·{' '}
+                    <span className="nowrap">Viikon varausaste {rates.weeklyLoadPercent} %</span>
+                  </p>
+                )}
                 {shown.length > 0 && (
                   <ul className="reason-list">
                     {shown.map((r, i) => (
