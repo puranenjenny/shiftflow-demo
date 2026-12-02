@@ -17,15 +17,76 @@ function isObjectArray(value: unknown): boolean {
   return Array.isArray(value) && value.every((item) => typeof item === 'object' && item !== null)
 }
 
+const APPOINTMENT_STATUSES = ['scheduled', 'needs-substitute', 'replacement-requested', 'cancelled']
+const REQUEST_STATUSES = ['pending', 'accepted', 'declined', 'cancelled', 'filled', 'expired']
+const CLOSE_REASONS = [
+  'substitute-confirmed',
+  'supervisor-cancelled',
+  'appointment-changed',
+  'appointment-cancelled',
+  'absence-removed',
+  'unavailable',
+]
+const ABSENCE_CATEGORIES = ['sick', 'other']
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+function isOneOf(value: unknown, allowed: string[]): boolean {
+  return typeof value === 'string' && allowed.includes(value)
+}
+
+function isTimeRange(value: unknown): boolean {
+  return isRecord(value) && Number.isInteger(value.startMinutes) && Number.isInteger(value.endMinutes)
+}
+
+function isEmployee(value: unknown): boolean {
+  if (!isRecord(value)) return false
+  return (
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    typeof value.phone === 'string' &&
+    Array.isArray(value.workingHours) &&
+    value.workingHours.every((h) => isTimeRange(h) && Number.isInteger((h as { weekday: unknown }).weekday))
+  )
+}
+
+function isCustomer(value: unknown): boolean {
+  if (!isRecord(value)) return false
+  return (
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    typeof value.address === 'string' &&
+    typeof value.district === 'string'
+  )
+}
+
+function isAbsence(value: unknown): boolean {
+  if (!isRecord(value)) return false
+  return (
+    typeof value.id === 'string' &&
+    typeof value.employeeId === 'string' &&
+    typeof value.startDate === 'string' &&
+    ISO_DATE.test(value.startDate) &&
+    typeof value.endDate === 'string' &&
+    ISO_DATE.test(value.endDate) &&
+    isOneOf(value.category, ABSENCE_CATEGORIES) &&
+    (value.timeRange === undefined || isTimeRange(value.timeRange))
+  )
+}
+
 function isAppointment(value: unknown): boolean {
-  if (typeof value !== 'object' || value === null) return false
-  const a = value as Record<string, unknown>
+  if (!isRecord(value)) return false
+  const a = value
   return (
     typeof a.id === 'string' &&
     typeof a.customerId === 'string' &&
     typeof a.employeeId === 'string' &&
     typeof a.date === 'string' &&
-    typeof a.status === 'string' &&
+    ISO_DATE.test(a.date) &&
+    isOneOf(a.status, APPOINTMENT_STATUSES) &&
     Number.isInteger(a.startMinutes) &&
     Number.isInteger(a.endMinutes)
   )
@@ -40,7 +101,8 @@ function isRequest(value: unknown): boolean {
     typeof r.appointmentId === 'string' &&
     typeof r.candidateEmployeeId === 'string' &&
     typeof r.originalEmployeeId === 'string' &&
-    typeof r.status === 'string'
+    isOneOf(r.status, REQUEST_STATUSES) &&
+    (r.closeReason === undefined || isOneOf(r.closeReason, CLOSE_REASONS))
   )
 }
 
@@ -51,6 +113,9 @@ function isAppState(value: unknown): value is AppState {
   const data = s.data as Record<string, unknown> | null | undefined
   if (typeof data !== 'object' || data === null) return false
   if (!DATA_KEYS.every((key) => isObjectArray(data[key]))) return false
+  if (!(data.employees as unknown[]).every(isEmployee)) return false
+  if (!(data.customers as unknown[]).every(isCustomer)) return false
+  if (!(data.absences as unknown[]).every(isAbsence)) return false
   if (!(data.appointments as unknown[]).every(isAppointment)) return false
   if (!(data.replacementRequests as unknown[]).every(isRequest)) return false
   const employees = data.employees as { id?: unknown }[]

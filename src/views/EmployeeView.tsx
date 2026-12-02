@@ -31,7 +31,7 @@ export function EmployeeView() {
       <h2 id="employee-heading">Työntekijän näkymä{selectedName && ` – ${selectedName}`}</h2>
       <div className="employee-top">
         <div className="employee-top-column">
-          <RequestList employeeId={state.selectedEmployeeId} />
+          <RequestList key={state.selectedEmployeeId} employeeId={state.selectedEmployeeId} />
         </div>
         <div className="employee-top-column">
           <section className="panel">
@@ -50,6 +50,7 @@ export function EmployeeView() {
           </section>
         </div>
       </div>
-      <CalendarPanel key={state.selectedEmployeeId} fixedEmployeeId={state.selectedEmployeeId} />    </section>
+      <CalendarPanel key={state.selectedEmployeeId} fixedEmployeeId={state.selectedEmployeeId} />
+    </section>
   )
 }
