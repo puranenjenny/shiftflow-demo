@@ -80,6 +80,7 @@ GitHub Flow with short-lived feature branches; never work on `main`. English, de
    - CI must use Node 22.12+ or 24 (see `engines` in package.json).
    - Still manual: the `/shiftflow-demo/` base path on GitHub Pages after the first deployment (verified locally with `npm run preview`); repository setting Pages → Source: GitHub Actions; full manual Tab-through of every view including visible focus indicators (TimeSelect and reset dialog were checked).
    - Former demo caveat (Wednesday scenarios only registrable Monday–Wednesday) is resolved by the second-week seed (5b).
+5c. Finnish demonstration guide (implemented, awaiting review). `DEMO.md` (Finnish, linked from the top of README.md and from the shared footer as "Demo-ohjeet", pointing to the GitHub blob URL because Pages serves only `dist`) documents a 3–5 minute main workflow plus independent scenarios. Every scenario was verified in the production build; seed data was reviewed and left unchanged. If the seed or UI labels change, re-verify and update DEMO.md.
 
 ## Backlog (future enhancements, not scheduled)
 - Suggest the next suitable appointment time based on the requested duration and all availability rules.

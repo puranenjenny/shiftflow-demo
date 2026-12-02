@@ -6,6 +6,8 @@ The interface is in Finnish; code and technical documentation are in English. Al
 
 Intended production URL: https://puranenjenny.dev/shiftflow-demo/ (available once the deployment workflow has run on `main`).
 
+> **Finnish-speaking evaluators:** a step-by-step demonstration guide (3–5 minute main workflow plus independent scenarios) is available in **[DEMO.md](DEMO.md)**.
+
 ## The problem
 When a cleaner is unexpectedly absent, a supervisor has to find out which appointments are affected, who can take them (working hours, other appointments, travel time between customers, workload), contact people one by one and keep track of the answers. ShiftFlow automates the search and the request handling so that the supervisor mostly supervises the result and handles exceptions.
 

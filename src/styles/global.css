@@ -253,6 +253,10 @@ main:focus {
   font-size: 0.875rem;
 }
 
+.app-footer a {
+  color: inherit;
+}
+
 .app-footer-note {
   flex-basis: 100%;
   margin: 0;
