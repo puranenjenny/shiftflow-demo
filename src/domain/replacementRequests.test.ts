@@ -3,7 +3,7 @@ import { appReducer, createInitialState } from '../state/appState'
 import type { AppAction, AppState } from '../state/appState'
 import { loadState, saveState, STORAGE_KEY } from '../state/storage'
 import { hm } from './dates'
-import { canReconsider, caseStateOf, currentCase, evaluateAcceptance, pendingRequests } from './replacementRequests'
+import { canReconsider, caseStateOf, currentCase, displayStatus, evaluateAcceptance, latestRequestPerAppointment, pendingRequests } from './replacementRequests'
 import type { CleaningAppointment } from './types'
 
 const TODAY = '2026-03-02'
@@ -135,6 +135,32 @@ describe('declining and reconsidering', () => {
 })
 
 describe('outdated requests', () => {
+  it('shows a declined request of a cancelled case as cancelled and keeps one card per employee and appointment', () => {
+    const s = start()
+    const morning = morningOf(s)
+    const declined = run(s, decline(reqOf(s, morning.id, 'emp-mika').id))
+    const cancelled = run(declined, { type: 'cancel-requests', appointmentId: morning.id, now: NOW })
+    const mika = reqOf(cancelled, morning.id, 'emp-mika')
+    expect(mika.status).toBe('declined') // underlying history is preserved
+    expect(displayStatus(mika)).toBe('cancelled')
+    expect(canReconsider(cancelled.data, mika)).toBe(false)
+
+    const retried = run(cancelled, { type: 'retry-requests', appointmentId: morning.id, now: NOW })
+    const recancelled = run(retried, { type: 'cancel-requests', appointmentId: morning.id, now: NOW })
+    const shown = latestRequestPerAppointment(recancelled.data.replacementRequests).filter((r) => r.candidateEmployeeId === 'emp-mika')
+    expect(recancelled.data.replacementRequests.filter((r) => r.candidateEmployeeId === 'emp-mika')).toHaveLength(2)
+    expect(shown).toHaveLength(1)
+    expect(displayStatus(shown[0]!)).toBe('cancelled')
+  })
+
+  it('keeps a declined request declined when another substitute filled the case', () => {
+    const s = start()
+    const morning = morningOf(s)
+    const declined = run(s, decline(reqOf(s, morning.id, 'emp-mika').id))
+    const done = run(declined, accept(reqOf(declined, morning.id, 'emp-joonas').id))
+    expect(displayStatus(reqOf(done, morning.id, 'emp-mika'))).toBe('declined')
+  })
+
   it('closes pending requests when the appointment is cancelled', () => {
     const s = start()
     const morning = morningOf(s)

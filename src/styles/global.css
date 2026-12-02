@@ -244,9 +244,18 @@ main:focus {
 }
 
 .app-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
   padding: 1rem 1.5rem;
   color: var(--muted);
   font-size: 0.875rem;
+}
+
+.app-footer-note {
+  flex-basis: 100%;
+  margin: 0;
   text-align: center;
 }
 
