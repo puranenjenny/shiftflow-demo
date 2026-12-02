@@ -37,6 +37,9 @@ export default function App() {
           Demo: kaikki tiedot ovat kuvitteellisia. Viestit ja vastaukset simuloidaan samassa selaimessa.
         </p>
         <span>ShiftFlow · Demosovellus</span>
+        <a href="https://github.com/puranenjenny/shiftflow-demo/blob/main/DEMO.md" target="_blank" rel="noopener noreferrer">
+          Demo-ohjeet
+        </a>
         <span>v{__APP_VERSION__}</span>
       </footer>
     </>
