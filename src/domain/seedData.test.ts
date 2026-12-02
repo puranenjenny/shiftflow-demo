@@ -19,7 +19,7 @@ describe('createSeedData', () => {
     expect(data.employees).toHaveLength(5)
     expect(data.customers).toHaveLength(6)
     expect(data.appointments.length).toBeGreaterThanOrEqual(15)
-    expect(data.appointments.length).toBeLessThanOrEqual(24)
+    expect(data.appointments.length).toBeLessThanOrEqual(48)
   })
 
   it('has realistic schedules: at most five working days and weekend shifts', () => {
@@ -66,6 +66,33 @@ describe('createSeedData', () => {
       }
     }
   })
+})
+
+describe('second-week seed', () => {
+  it('has unique appointment and absence ids across both weeks', () => {
+    const d = createSeedData('2026-12-30')
+    expect(new Set(d.appointments.map((a) => a.id)).size).toBe(d.appointments.length)
+    expect(new Set(d.absences.map((a) => a.id)).size).toBe(d.absences.length)
+    expect(d.absences.map((a) => a.id)).toContain('abs-sari-wed')
+  })
+
+  // Every weekday, including month and year boundaries: next week's Wednesday keeps both scenarios.
+  for (let i = 0; i < 9; i++) {
+    const today = addDays('2026-12-28', i)
+    it(`keeps the next-week substitute scenarios when opened on ${today}`, () => {
+      const d = createSeedData(today)
+      const nextWed = addDays(startOfWeek(today), 9)
+      expect(nextWed > today).toBe(true)
+      const free = (start: number) => {
+        const a = d.appointments.find((x) => x.date === nextWed && x.employeeId === 'emp-aino' && x.startMinutes === hm(start))!
+        return checkAllEmployees(d, a, { ignoreAppointmentId: a.id })
+          .filter((r) => r.employee.id !== a.employeeId && r.reasons.length === 0)
+          .map((r) => r.employee.id)
+      }
+      expect(free(8).sort()).toEqual(['emp-joonas', 'emp-mika'])
+      expect(free(13)).toEqual([])
+    })
+  }
 })
 
 describe('seed data against the scheduling rules', () => {

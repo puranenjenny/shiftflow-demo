@@ -33,7 +33,11 @@ export default function App() {
         {state.role === 'supervisor' ? <SupervisorView /> : <EmployeeView />}
       </main>
       <footer className="app-footer">
-        Demo: kaikki tiedot ovat kuvitteellisia. Viestit ja vastaukset simuloidaan samassa selaimessa.
+        <p className="app-footer-note">
+          Demo: kaikki tiedot ovat kuvitteellisia. Viestit ja vastaukset simuloidaan samassa selaimessa.
+        </p>
+        <span>ShiftFlow · Demosovellus</span>
+        <span>v{__APP_VERSION__}</span>
       </footer>
     </>
   )

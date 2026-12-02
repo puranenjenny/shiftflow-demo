@@ -188,8 +188,11 @@
 
 .appt-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.15rem;
   width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 0.5rem 0.6rem;
   font: inherit;
   text-align: left;
@@ -553,4 +556,9 @@ fieldset {
 
 .nowrap {
   white-space: nowrap;
+}
+
+.candidate-request {
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
 }

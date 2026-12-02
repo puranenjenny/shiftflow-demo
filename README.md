@@ -1,4 +1,4 @@
-# ShiftFlow
+﻿# ShiftFlow
 
 A browser-based demo for scheduling cleaning appointments and handling unexpected employee absences with automated substitute search and simulated replacement requests.
 
@@ -52,11 +52,11 @@ npm run preview    # serve the production build at http://localhost:4173/shiftfl
 ```
 
 ## Testing and verification
-Automated: `npm run typecheck`, `npm run lint`, `npm test` (136 tests covering availability, travel and break rules, absences, substitute matching, request transitions, the state reducer, seed data and text encoding) and `npm run build` all pass locally. GitHub Actions (`.github/workflows/ci.yml`) runs the same checks on pull requests and pushes to `main`; it has not been run on GitHub yet.
+Automated: `npm run typecheck`, `npm run lint`, `npm test` (148 tests covering availability, travel and break rules, absences, substitute matching, request transitions, the state reducer, seed data and text encoding) and `npm run build` all pass locally. GitHub Actions (`.github/workflows/ci.yml`) runs the same checks on pull requests and pushes to `main`; it has not been run on GitHub yet.
 
 Manual browser check of the production build (Chrome driven by an ad-hoc Playwright script that is not part of the repository):
 - Full workflow: absence registration, automatic requests, decline, another employee's acceptance, reassignment, calendar updates in both roles.
-- Exceptions: no-substitute case, candidates appearing live after an availability change, retry, "Hyväksy sittenkin" after a decline.
+- Exceptions: no-substitute case, candidates appearing live after an availability change, retry, "Hyväksy sittenkin" after a decline (only while the case is open; after "Peruuta sijaispyynnöt" the request shows as cancelled and the button is hidden).
 - Forms: create appointment (including overlap rejection) and edit appointment; employee absence panel staying open through the confirmation dialog; same-day absence blocked for employees.
 - Keyboard: hour/minute selects, reset dialog (Escape, focus return, confirm).
 - Persistence after reload, reset to a clean state, no horizontal overflow at 360 and 768 px width, no console errors, no corrupted characters.
@@ -66,14 +66,15 @@ One defect was found and fixed: request feedback shown for one employee remained
 Not covered: browsers other than Chrome, screen-reader testing, full manual Tab-through of every view, and DOM-level component tests.
 
 ## Demonstrating the workflow
-Seed data is generated for the current week. The Wednesday scenario below relies on the supervisor being able to register an absence for the current day, so it works from Monday to Wednesday (absences cannot start in the past); on later days use another employee who has appointments today or later.
+Seed data covers the current week and the next week (the same weekly pattern, including Sari's sick absence on both Wednesdays). The scenario below uses **next week's Wednesday**, which is always in the future, so it works on any weekday for both roles (use "Seuraava →" in the calendar to see it). Existing absence validation is unchanged: employees cannot start an absence today or earlier.
 
-1. **Supervisor** view: register an absence for *Aino Virtanen* on Wednesday and confirm. "Sijaisten haku" shows two cases:
+1. **Supervisor** view: register an absence for *Aino Virtanen* on next week's Wednesday and confirm. "Sijaisten haku" shows two cases:
    - 08:00–10:00 Kalliolan Toimistotalo: Mika and Joonas are suitable and receive requests.
    - 13:00–15:00 Kuntosali Voimapiste: no suitable substitute (exception scenario with reasons).
 2. Switch to **Työntekijä** → *Mika Korhonen* and decline. Switch to *Joonas Mäkelä* and accept. The appointment moves to Joonas in both views and Mika's request is closed.
 3. Back in the supervisor view: cancel Joonas's 12:30–16:00 appointment (Päiväkoti Satumetsä). The Vuosaari case now lists Joonas as a candidate; use "Lähetä pyynnöt uudelleen" and answer as Joonas.
-4. Also try: creating an overlapping appointment, registering an absence as an employee (earliest start tomorrow), and "Palauta alkutilaan".
+4. In the new-appointment form the best-ranked available employee is selected automatically and re-selected (with a notice) if the chosen one becomes unavailable after changing customer, date or time; with nobody available, submission is disabled. The edit form keeps the current employee until you change it.
+5. Also try: creating an overlapping appointment, registering an absence as an employee (earliest start tomorrow), and "Palauta alkutilaan".
 
 ## Deployment
 `.github/workflows/deploy.yml` builds and publishes `dist/` to GitHub Pages from `main` (project site, Vite base `/shiftflow-demo/`). Required repository setting: Settings → Pages → Source: GitHub Actions. Pages on a private repository requires a GitHub plan that supports it. The custom domain is managed outside this repository.

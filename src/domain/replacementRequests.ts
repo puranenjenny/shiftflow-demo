@@ -149,6 +149,20 @@ export function canReconsider(data: DemoData, request: ReplacementRequest): bool
   return problem === null || problem === 'unavailable'
 }
 
+/** Status shown to the employee: a declined request whose case was closed without a substitute counts as cancelled. */
+export function displayStatus(request: ReplacementRequest): ReplacementRequest['status'] {
+  const closedWithoutSubstitute =
+    request.closeReason !== undefined && request.closeReason !== 'unavailable' && request.closeReason !== 'substitute-confirmed'
+  return request.status === 'declined' && closedWithoutSubstitute ? 'cancelled' : request.status
+}
+
+/** One request per employee and appointment (the latest case wins); older rounds stay in storage as history. */
+export function latestRequestPerAppointment(requests: ReplacementRequest[]): ReplacementRequest[] {
+  const latest = new Map<string, ReplacementRequest>()
+  for (const r of requests) latest.set(`${r.appointmentId}|${r.candidateEmployeeId}`, r)
+  return requests.filter((r) => latest.get(`${r.appointmentId}|${r.candidateEmployeeId}`) === r)
+}
+
 /**
  * Accepts a pending or declined request. On success the appointment is reassigned and all competing
  * requests of the case are closed in this single step. If the candidate is no longer available the

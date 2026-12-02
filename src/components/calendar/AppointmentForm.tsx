@@ -37,6 +37,10 @@ export function AppointmentForm({ defaultDate, defaultEmployeeId, editing, onCre
   const [start, setStart] = useState(editing ? formatMinutes(editing.startMinutes) : '09:00')
   const [end, setEnd] = useState(editing ? formatMinutes(editing.endMinutes) : '11:00')
   const [employeeId, setEmployeeId] = useState(editing?.employeeId ?? defaultEmployeeId ?? data.employees[0]?.id ?? '')
+  // In create mode the selection follows the best-ranked available employee until the user (or the calendar filter) picks one.
+  const [employeeChosen, setEmployeeChosen] = useState(Boolean(editing) || Boolean(defaultEmployeeId))
+  const [switchState, setSwitchState] = useState<KeyedFeedback<string>>({ key: '', value: '' })
+  const [lostName, setLostName] = useState('')
   const inputKey = formKey(customerId, date, start, end, employeeId)
   // Feedback belongs to the values it was produced for; once any input changes it is outdated.
   const [errorState, setErrorState] = useState<KeyedFeedback<string[]>>({ key: '', value: NO_ERRORS })
@@ -60,7 +64,10 @@ export function AppointmentForm({ defaultDate, defaultEmployeeId, editing, onCre
     setPrevDefaults({ defaultDate, defaultEmployeeId })
     if (!editing) {
       setDate(defaultDate)
-      if (defaultEmployeeId) setEmployeeId(defaultEmployeeId)
+      if (defaultEmployeeId) {
+        setEmployeeId(defaultEmployeeId)
+        setEmployeeChosen(true)
+      }
     }
   }
 
@@ -97,6 +104,28 @@ export function AppointmentForm({ defaultDate, defaultEmployeeId, editing, onCre
         ...data.employees.filter((e) => !availableIds.has(e.id)).map((employee) => ({ employee })),
       ]
     : data.employees.map((employee) => ({ employee }))
+
+  // Create mode: keep the chosen employee while available, otherwise select the best-ranked available one (or none).
+  const noneAvailable = !editing && canPreview && ranked.length === 0
+  if (!editing && canPreview) {
+    const best = ranked[0]?.employee
+    const keep = employeeChosen && availableIds.has(employeeId)
+    const target = keep ? employeeId : (best?.id ?? '')
+    if (target !== employeeId) {
+      const previousName = data.employees.find((e) => e.id === employeeId)?.name ?? lostName
+      setEmployeeId(target)
+      // Remember who was lost while nobody is available, so the notice survives passing through an empty state.
+      setLostName(target ? '' : previousName)
+      const message =
+        employeeChosen && previousName && previousName !== best?.name
+          ? best
+            ? `${previousName} ei ole käytettävissä valitulla ajalla. Valittiin ${best.name}.`
+            : `${previousName} ei ole käytettävissä valitulla ajalla.`
+          : ''
+      setSwitchState({ key: formKey(customerId, date, start, end, target), value: message })
+    }
+  }
+  const switchNotice = currentFeedback(switchState, inputKey, '')
   const warnings =
     selected && selected.reasons.length === 0 && startMinutes !== null && endMinutes !== null
       ? checkBreakWarnings(data, { customerId, employeeId, date, startMinutes, endMinutes }, { ignoreAppointmentId: editing?.id })
@@ -175,7 +204,11 @@ export function AppointmentForm({ defaultDate, defaultEmployeeId, editing, onCre
                     name="apt-employee"
                     value={employee.id}
                     checked={employeeId === employee.id}
-                    onChange={() => setEmployeeId(employee.id)}
+                    disabled={!editing && free === false}
+                    onChange={() => {
+                      setEmployeeId(employee.id)
+                      setEmployeeChosen(true)
+                    }}
                   />{' '}
                   {employee.name}
                   {free === true && <span className="avail avail-yes"> ✓ Käytettävissä</span>}
@@ -198,6 +231,16 @@ export function AppointmentForm({ defaultDate, defaultEmployeeId, editing, onCre
             )
           })}
           {!canPreview && <p className="hint">Valitse asiakas ja aika nähdäksesi työntekijöiden vapaat ajat.</p>}
+          {switchNotice && (
+            <p role="status" className="hint">
+              ℹ {switchNotice}
+            </p>
+          )}
+          {noneAvailable && (
+            <p role="status" className="hint">
+              Yksikään työntekijä ei ole käytettävissä valitulla ajalla. Muuta aikaa tai asiakasta.
+            </p>
+          )}
         </fieldset>
         {warnings.length > 0 && (
           <div className="form-warnings" role="note">
@@ -225,7 +268,7 @@ export function AppointmentForm({ defaultDate, defaultEmployeeId, editing, onCre
           </p>
         )}
         <div className="form-actions">
-          <button type="submit" className="btn btn-primary">
+          <button type="submit" className="btn btn-primary" disabled={noneAvailable}>
             {editing ? 'Tallenna muutokset' : 'Lisää käynti'}
           </button>
           {editing && (

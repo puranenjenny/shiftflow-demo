@@ -87,6 +87,7 @@ export function createSeedData(today: IsoDate): DemoData {
     { id: 'cus-vuosaari', name: 'Kuntosali Voimapiste', address: 'Harjoitustie 3', phone: '09 XXX 0106', email: 'yhteys.vuosaari@example.com', district: 'Vuosaari' },
   ]
 
+  const weekAppointments = (week: number): CleaningAppointment[] => {
   const apt = (
     id: string,
     employeeId: string,
@@ -96,17 +97,17 @@ export function createSeedData(today: IsoDate): DemoData {
     end: number,
     service: string,
   ): CleaningAppointment => ({
-    id: `apt-${id}`,
+    id: week === 0 ? `apt-${id}` : `apt-${id}-w${week + 1}`,
     employeeId,
     customerId,
-    date: day(offset),
+    date: day(offset + 7 * week),
     startMinutes: start,
     endMinutes: end,
     service,
     status: 'scheduled',
   })
 
-  const appointments: CleaningAppointment[] = [
+  return [
     // Aino
     apt('a1', 'emp-aino', 'cus-kallio', 0, hm(7, 30), hm(9, 30), 'Toimistosiivous'),
     apt('a3', 'emp-aino', 'cus-kamppi', 1, hm(8), hm(10), 'Vastaanottotilojen siivous'),
@@ -135,16 +136,19 @@ export function createSeedData(today: IsoDate): DemoData {
     apt('l4', 'emp-liisa', 'cus-pasila', 4, hm(12), hm(15), 'Porrassiivous'),
     apt('l5', 'emp-liisa', 'cus-kamppi', 6, hm(12), hm(15), 'Vastaanottotilojen siivous'),
   ]
+  }
 
-  const absences: EmployeeAbsence[] = [
-    {
-      id: 'abs-sari-wed',
-      employeeId: 'emp-sari',
-      startDate: day(2),
-      endDate: day(2),
-      category: 'sick',
-    },
-  ]
+  // The same weekly pattern is seeded for the current and the next week, so next week's Wednesday
+  // (always in the future) can be used for the absence scenarios on any weekday.
+  const appointments = [...weekAppointments(0), ...weekAppointments(1)]
+
+  const absences: EmployeeAbsence[] = [0, 1].map((week) => ({
+    id: week === 0 ? 'abs-sari-wed' : `abs-sari-wed-w${week + 1}`,
+    employeeId: 'emp-sari',
+    startDate: day(2 + 7 * week),
+    endDate: day(2 + 7 * week),
+    category: 'sick',
+  }))
 
   return { employees, customers, appointments, absences, replacementRequests: [] }
 }

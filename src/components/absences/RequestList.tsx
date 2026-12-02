@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { canReconsider, evaluateAcceptance } from '../../domain/replacementRequests'
+import { canReconsider, displayStatus, evaluateAcceptance, latestRequestPerAppointment } from '../../domain/replacementRequests'
 import { findSubstitutes } from '../../domain/substitutes'
 import type { ReplacementRequest } from '../../domain/types'
 import { useApp } from '../../state/AppContext'
@@ -18,7 +18,7 @@ export function RequestList({ employeeId }: { employeeId: string }) {
   const { data } = state
   const [feedback, setFeedback] = useState<Feedback | null>(null)
 
-  const mine = data.replacementRequests
+  const mine = latestRequestPerAppointment(data.replacementRequests)
     .filter((r) => r.candidateEmployeeId === employeeId && data.appointments.some((a) => a.id === r.appointmentId))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const pending = mine.filter((r) => r.status === 'pending')
@@ -45,16 +45,17 @@ export function RequestList({ employeeId }: { employeeId: string }) {
     const candidate = findSubstitutes(data, a).candidates.find((c) => c.employee.id === employeeId)
     const open = r.status === 'pending'
     const reconsider = canReconsider(data, r)
+    const shown = displayStatus(r)
     return (
-      <li key={r.id} className={`request-item request-${r.status}`} aria-labelledby={`req-${r.id}`}>
+      <li key={r.id} className={`request-item request-${shown}`} aria-labelledby={`req-${r.id}`}>
         <div className="request-header">
           <div className="substitute-card-top">
             <span className="substitute-when">
               <AppointmentWhen appointment={a} />
             </span>
             <span className="substitute-status">
-              <span aria-hidden="true">{REQUEST_STATUS_ICON[r.status]} </span>
-              {REQUEST_STATUS_LABEL[r.status]}
+              <span aria-hidden="true">{REQUEST_STATUS_ICON[shown]} </span>
+              {REQUEST_STATUS_LABEL[shown]}
             </span>
           </div>
           <h4 id={`req-${r.id}`}>{customer?.name}</h4>
@@ -88,7 +89,7 @@ export function RequestList({ employeeId }: { employeeId: string }) {
           ))}
         {r.status === 'accepted' && <p className="hint request-note">Käynti on kalenterissasi.</p>}
         {r.closeReason && <p className="hint request-note">{CLOSE_REASON_LABEL[r.closeReason]}</p>}
-        {(open || r.status === 'declined') && (
+        {(open || reconsider) && (
           <div className="request-actions">
             {open && (
               <>
@@ -100,8 +101,8 @@ export function RequestList({ employeeId }: { employeeId: string }) {
                 </button>
               </>
             )}
-            {r.status === 'declined' && (
-              <button type="button" className="btn" disabled={!reconsider} onClick={() => accept(r)}>
+            {reconsider && (
+              <button type="button" className="btn" onClick={() => accept(r)}>
                 Hyväksy sittenkin
               </button>
             )}

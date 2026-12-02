@@ -58,7 +58,7 @@ describe('storage', () => {
     expect(bad('{not json')).toEqual({ status: 'invalid' })
     expect(bad('null')).toEqual({ status: 'invalid' })
     expect(bad('{"version":99}')).toEqual({ status: 'invalid' })
-    expect(bad('{"version":8,"state":{"data":{"employees":[]}}}')).toEqual({ status: 'invalid' })
+    expect(bad('{"version":9,"state":{"data":{"employees":[]}}}')).toEqual({ status: 'invalid' })
     expect(bad('{"version":5,"state":{}}')).toEqual({ status: 'outdated' })
   })
 
@@ -137,7 +137,7 @@ describe('resolveInitialState', () => {
     const state = createInitialState('2026-12-31')
     expect(state.weekStart).toBe('2026-12-28')
     const dates = state.data.appointments.map((a) => a.date)
-    expect(dates.every((d) => d >= '2026-12-28' && d <= '2027-01-03')).toBe(true)
+    expect(dates.every((d) => d >= '2026-12-28' && d <= '2027-01-10')).toBe(true)
     expect(dates).toContain('2027-01-01')
   })
 
@@ -168,8 +168,10 @@ describe('resolveInitialState', () => {
       const today = addDays('2026-12-24', i)
       const data = createSeedData(today)
       expect(data.appointments).toHaveLength(createSeedData('2026-03-04').appointments.length)
-      expect(data.absences.map((a) => weekdayOf(a.startDate))).toEqual([2])
-      expect(data.appointments.every((a) => startOfWeek(a.date) === startOfWeek(today))).toBe(true)
+      expect(data.absences.map((a) => weekdayOf(a.startDate))).toEqual([2, 2])
+      const nextWeek = addDays(startOfWeek(today), 7)
+      expect(data.appointments.every((a) => [startOfWeek(today), nextWeek].includes(startOfWeek(a.date)))).toBe(true)
+      expect(data.absences.some((a) => a.startDate > today)).toBe(true)
     }
   })
 })

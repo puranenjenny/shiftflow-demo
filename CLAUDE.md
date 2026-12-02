@@ -1,4 +1,4 @@
-# ShiftFlow – CLAUDE.md
+﻿# ShiftFlow – CLAUDE.md
 
 ## Project context
 ShiftFlow is a small browser-based demo for scheduling cleaning appointments and handling unexpected employee absences. A polished, reliable MVP beats extra features; the time budget is about 10 hours in total.
@@ -70,14 +70,16 @@ GitHub Flow with short-lived feature branches; never work on `main`. English, de
    - Calendar cards hide the original employee while an appointment is `needs-substitute` or `replacement-requested`; details and the supervisor panel keep it, and the confirmed substitute is shown normally.
    - Toolbar (both roles): row 1 view toggle on the left (plus employee filter on the far right for supervisors, with a visually hidden label), row 2 compact "← Edellinen", "Tänään", "Seuraava →" group with 8px gaps and descriptive aria-labels (day vs week).
    - Employee view: employee select above the heading "Työntekijän näkymä – {name}"; two columns (requests | one collapsible "Poissaolot (N)" panel, collapsed by default, containing the absence form, a divider and the employee's own absences) above the full-width calendar, stacked on small screens.
-   - Capitalized Finnish weekday names; shared `AppointmentWhen` renders `Ke **2.12.2026** Klo **08:00–10:00**`.
+   - Capitalized Finnish weekday names; shared `AppointmentWhen` renders the whole line bold: `**Ke 2.12.2026 klo 08:00–10:00**`.
    - `TimeSelect` (hour 00–23, minute 00/15/30/45 plus any other existing value) replaces `type="time"` in appointment and absence forms.
-   - Appointment forms rank available employees with `rankAvailableEmployees` (same ranking as substitute matching: daily load, weekly load, travel, name) and show `Päivän varausaste X % · Viikon varausaste Y %` before the proposed appointment is added (edited and cancelled appointments excluded). Labels: "Käytettävissä" / "Ei käytettävissä"; selection is never changed automatically.
-5. Testing, review, accessibility, documentation, deployment (implemented, awaiting review). Storage version unchanged (8).
+   - Appointment forms rank available employees with `rankAvailableEmployees` (same ranking as substitute matching: daily load, weekly load, travel, name) and show `Päivän varausaste X % · Viikon varausaste Y %` before the proposed appointment is added (edited and cancelled appointments excluded). Labels: "Käytettävissä" / "Ei käytettävissä". In edit mode the selection is never changed automatically. In create mode (5b) the best-ranked available employee is selected automatically.
+4c. Lifecycle and footer fixes (implemented, awaiting review). A declined request whose case was closed without a substitute is displayed as cancelled (`displayStatus`) and cannot be reconsidered (the button is hidden unless `canReconsider`); the employee history shows one card per employee and appointment (`latestRequestPerAppointment`), while all requests stay in storage. Calendar cards wrap long words. The supervisor substitute card lists each employee once: candidates carry their latest request status, and day-off/unavailable employees (including requested ones who became unavailable) show it in their collapsible groups; cancel/resend controls sit below the candidate list. A shared footer shows `v` + the `package.json` version (Vite `define` `__APP_VERSION__`), independent of `STORAGE_VERSION`.
+5. Testing, review, accessibility, documentation, deployment (implemented, awaiting review). Storage version 8.
+5b. Weekday-robust demo (implemented, awaiting review). Storage version 9. Seed data covers the current and the next week (ids suffixed `-w2` in week two, including `abs-sari-wed-w2`); demos use next week's Wednesday. Create-appointment form: keeps the chosen employee while available, otherwise selects the top-ranked available one with a notice, and clears the selection and disables submit when nobody is available (unavailable employees and reasons stay visible).
    - Done: browser QA of the production build (full substitute workflow, no-substitute and retry, reconsider after decline, create/edit, employee absence panel, reload, reset, 360/768 px widths, no console errors); fixed stale request feedback after switching employee (RequestList keyed by employee); inline favicon; `npm run typecheck`; `.github/workflows/ci.yml` (typecheck, lint, test, build on PRs and pushes to main, Node 24) and `deploy.yml` (Pages from main, Node 24); README rewritten.
    - CI must use Node 22.12+ or 24 (see `engines` in package.json).
    - Still manual: the `/shiftflow-demo/` base path on GitHub Pages after the first deployment (verified locally with `npm run preview`); repository setting Pages → Source: GitHub Actions; full manual Tab-through of every view including visible focus indicators (TimeSelect and reset dialog were checked).
-   - Known demo caveat: the Wednesday scenarios can only be registered Monday–Wednesday, because absences cannot start in the past.
+   - Former demo caveat (Wednesday scenarios only registrable Monday–Wednesday) is resolved by the second-week seed (5b).
 
 ## Backlog (future enhancements, not scheduled)
 - Suggest the next suitable appointment time based on the requested duration and all availability rules.
@@ -88,7 +90,7 @@ GitHub Flow with short-lived feature branches; never work on `main`. English, de
 Work incrementally; do not start a phase without approval.
 
 ## Demo data lifecycle
-Demo data is generated relative to the current local calendar week (Mon–Sun) and stored with its `weekStart`. Same week: user changes are kept. New week or unreadable storage: fresh data is generated and the user is informed with a dismissible notice. "Palauta alkutilaan" always regenerates data for the current week.
+Demo data is generated relative to the current local calendar week (Mon–Sun) and the following week, and stored with its `weekStart`. Same week: user changes are kept. New week or unreadable storage: fresh data is generated and the user is informed with a dismissible notice. "Palauta alkutilaan" always regenerates data for the current week.
 
 ## Commands
 `npm install`, `npm run dev`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
