@@ -13,11 +13,13 @@ Sovelluksessa on kaksi käyttäjäroolia, joiden välillä voi vaihtaa sivun yl�
 
 Kaikki tiedot ovat kuvitteellisia. Esimerkkikäynnit muodostetaan kuluvalle ja seuraavalle viikolle, joten alla olevia ohjeita voi kokeilla viikonpäivästä riippumatta.
 
-## 1. Automaattinen sijaisjärjestely (3–5 min)
+Voit kokeilla sovelluksen toimintoja vapaasti ja haluamassasi järjestyksessä. Tekemäsi muutokset vaikuttavat työntekijöiden käytettävyyteen ja sijaisjärjestelyihin.
+
+Alla olevat esimerkit perustuvat alkuperäisiin esimerkkitietoihin. Voit tarvittaessa palauttaa ne valitsemalla **Palauta alkutilaan**.
+
+## 1. Automaattinen sijaisjärjestely
 
 Tässä esimerkissä kokeillaan automaattista sijaisten etsimistä, sijaispyyntöihin vastaamista ja tilannetta, jossa sopivaa sijaista ei löydy.
-
-**Aloita valitsemalla Palauta alkutilaan.**
 
 ### Ilmoita poissaolo
 
@@ -55,7 +57,7 @@ Molemmille Ainon käynneille on nyt vahvistettu sijainen.
 
 ## 2. Siivouskäyntien suunnittelu
 
-Palauta sovellus alkutilaan ja valitse esihenkilön näkymä.
+Palauta sovellus tarvittaessa alkutilaan, jotta työntekijöiden varausasteet vastaavat esimerkkiä. Valitse esihenkilön näkymä.
 
 Valitse uuden siivouskäynnin asiakkaaksi **Hammaslääkäriasema Hymykaari** ja päivämääräksi ensi viikon torstai.
 
@@ -78,23 +80,21 @@ Työntekijöiden käytettävyys ja varausasteet päivittyvät valintojen muuttue
 
 ### Taukomuistutus
 
-Palauta alkutila ja kokeile lisätä käynti Asianajotoimisto Lakipolkuun ensi viikon torstaille klo 10:30–12:30.
+Kokeile lisätä käynti Asianajotoimisto Lakipolkuun ensi viikon torstaille klo 10:30–12:30.
 
 Ainon kohdalla näkyy muistutus riittävän tauon järjestämisestä. Muistutus ei estä käynnin lisäämistä.
 
 ## 3. Muita kokeiltavia toimintoja
 
-Palauta sovellus alkutilaan ennen jokaista esimerkkiä.
-
 ### Sijaispyynnön uudelleenharkinta
 
-Ilmoita Ainon poissaolo ensimmäisen esimerkin mukaisesti. Hylkää sijaispyyntö Mikan työntekijänäkymässä, avaa **Aiemmat sijaispyynnöt** ja valitse **Hyväksy sittenkin**.
+Palauta sovellus alkutilaan ja ilmoita Ainon poissaolo ensimmäisen esimerkin mukaisesti. Hylkää sijaispyyntö Mikan työntekijänäkymässä, avaa **Aiemmat sijaispyynnöt** ja valitse **Hyväksy sittenkin**.
 
 Käynti siirtyy Mikalle ja Joonaksen pyyntö sulkeutuu.
 
 ### Sijaispyyntöjen peruuttaminen
 
-Ilmoita Ainon poissaolo ensimmäisen esimerkin mukaisesti. Valitse esihenkilön näkymässä Kalliolan käynnin kohdalta **Peruuta sijaispyynnöt**.
+Palauta sovellus alkutilaan ja ilmoita Ainon poissaolo ensimmäisen esimerkin mukaisesti. Valitse esihenkilön näkymässä Kalliolan käynnin kohdalta **Peruuta sijaispyynnöt**.
 
 Tarkista perutut pyynnöt työntekijän näkymässä ja kokeile niiden lähettämistä uudelleen esihenkilön näkymästä.
 
