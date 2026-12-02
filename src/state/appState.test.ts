@@ -77,6 +77,19 @@ describe('storage', () => {
     expect(bad({ ...good, role: 'admin' })).toBe('invalid')
     expect(bad({ ...good, data: { ...good.data, appointments: 'x' } })).toBe('invalid')
   })
+
+  it('rejects wrong inner shapes and unknown enum values that would crash rendering', () => {
+    const good = createInitialState('2026-03-04')
+    const wrap = (s: unknown) => JSON.stringify({ version: STORAGE_VERSION, state: s })
+    const bad = (data: Record<string, unknown>) =>
+      loadState(memoryStorage({ [STORAGE_KEY]: wrap({ ...good, data: { ...good.data, ...data } }) })).status
+    const emp = good.data.employees[0]!
+    const appt = good.data.appointments[0]!
+    expect(bad({ employees: [{ ...emp, workingHours: undefined }, ...good.data.employees.slice(1)] })).toBe('invalid')
+    expect(bad({ customers: [{ id: 'c' }] })).toBe('invalid')
+    expect(bad({ absences: [{ id: 'a', employeeId: emp.id, startDate: 'x', endDate: 'y', category: 'sick' }] })).toBe('invalid')
+    expect(bad({ appointments: [{ ...appt, status: 'bogus' }] })).toBe('invalid')
+  })
 })
 
 describe('resolveInitialState', () => {

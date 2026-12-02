@@ -1,7 +1,7 @@
 # ShiftFlow – CLAUDE.md
 
 ## Project context
-ShiftFlow is a small browser-based demo for scheduling cleaning appointments and handling unexpected employee absences. It is a recruitment assignment (Software Developer Trainee, automation and integrations). Evaluation: usefulness, functionality, clarity, technical quality. Time budget is about 10 hours in total, so a polished, reliable MVP beats extra features.
+ShiftFlow is a small browser-based demo for scheduling cleaning appointments and handling unexpected employee absences. A polished, reliable MVP beats extra features; the time budget is about 10 hours in total.
 
 - Keep the employer anonymous in all files, docs, commits and UI. No real branding; do not imply an official product.
 - Fictional demo data only. No real personal data, credentials or secrets.
@@ -73,11 +73,11 @@ GitHub Flow with short-lived feature branches; never work on `main`. English, de
    - Capitalized Finnish weekday names; shared `AppointmentWhen` renders `Ke **2.12.2026** Klo **08:00–10:00**`.
    - `TimeSelect` (hour 00–23, minute 00/15/30/45 plus any other existing value) replaces `type="time"` in appointment and absence forms.
    - Appointment forms rank available employees with `rankAvailableEmployees` (same ranking as substitute matching: daily load, weekly load, travel, name) and show `Päivän varausaste X % · Viikon varausaste Y %` before the proposed appointment is added (edited and cancelled appointments excluded). Labels: "Käytettävissä" / "Ei käytettävissä"; selection is never changed automatically.
-5. Testing, review, accessibility, documentation, deployment.
+5. Testing, review, accessibility, documentation, deployment (implemented, awaiting review). Storage version unchanged (8).
+   - Done: browser QA of the production build (full substitute workflow, no-substitute and retry, reconsider after decline, create/edit, employee absence panel, reload, reset, 360/768 px widths, no console errors); fixed stale request feedback after switching employee (RequestList keyed by employee); inline favicon; `npm run typecheck`; `.github/workflows/ci.yml` (typecheck, lint, test, build on PRs and pushes to main, Node 24) and `deploy.yml` (Pages from main, Node 24); README rewritten.
    - CI must use Node 22.12+ or 24 (see `engines` in package.json).
-   - Manually verify the `/shiftflow-demo/` base path on GitHub Pages.
-   - Manually verify keyboard accessibility with real Tab/Enter/Escape input (calendar, details, creation form) including visible focus indicators.
-   - Manually verify the reset dialog (open, cancel, confirm, focus return, Escape) in the final production build.
+   - Still manual: the `/shiftflow-demo/` base path on GitHub Pages after the first deployment (verified locally with `npm run preview`); repository setting Pages → Source: GitHub Actions; full manual Tab-through of every view including visible focus indicators (TimeSelect and reset dialog were checked).
+   - Known demo caveat: the Wednesday scenarios can only be registered Monday–Wednesday, because absences cannot start in the past.
 
 ## Backlog (future enhancements, not scheduled)
 - Suggest the next suitable appointment time based on the requested duration and all availability rules.
@@ -91,4 +91,4 @@ Work incrementally; do not start a phase without approval.
 Demo data is generated relative to the current local calendar week (Mon–Sun) and stored with its `weekStart`. Same week: user changes are kept. New week or unreadable storage: fresh data is generated and the user is informed with a dismissible notice. "Palauta alkutilaan" always regenerates data for the current week.
 
 ## Commands
-`npm install`, `npm run dev`, `npm run lint`, `npm test`, `npm run build`.
+`npm install`, `npm run dev`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.

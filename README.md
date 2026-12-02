@@ -1,44 +1,89 @@
 # ShiftFlow
 
-Cleaning workforce scheduling and automated substitute management demo.
+A browser-based demo for scheduling cleaning appointments and handling unexpected employee absences with automated substitute search and simulated replacement requests.
 
-A small browser-based demo that helps a supervisor schedule cleaning appointments and find substitutes when an employee is unexpectedly unavailable. The interface is in Finnish; code and technical documentation are in English. All data is fictional, and this is not an official commercial product.
+The interface is in Finnish; code and technical documentation are in English. All data is fictional, and this is a demo, not an official product. See [CLAUDE.md](CLAUDE.md) for the full requirements and business rules.
 
-## Status
-Phases 1–4 are implemented: setup, seed data, supervisor calendar (agenda-style daily and weekly views, employee filter, appointment details), appointment creation, editing, cancellation and permanent removal of cancelled appointments with availability validation (working hours, absences, overlaps, travel buffers, plus non-blocking break reminders) and a read-only employee calendar. Phase 3 adds absence registration for both roles (full-day, partial-day and multi-day; categories sick or other; no overlaps; today or later), automatic detection of affected appointments, and ranked substitute suggestions for the supervisor (relative daily and weekly workload, travel, name; cancelled appointments excluded; break reminders shown), grouped as suitable substitutes, employees on a day off (manual alternatives only, never auto-suggested) and unavailable employees with reasons, with fictional placeholder phone numbers visible to the supervisor only, as are fictional customer contacts for manual handling when no substitute is found. Phase 4 adds simulated substitute requests sent automatically to all eligible candidates when an absence is registered, employee accept/decline (including "Hyväksy sittenkin" for declined requests while the case is open), first-valid-acceptance-wins reassignment with revalidation, supervisor monitoring, cancellation and retry. Employees cannot report same-day absences (they call their supervisor; supervisors can), and every absence is confirmed in a dialog showing the number of affected appointments before it is saved. Phase 5 polishes the UI: simplified calendar toolbar, a two-column employee view, an accessible hour/minute time selector, and appointment forms that show daily and weekly reservation rates and rank available employees. This is a single-browser localStorage simulation without real multi-user concurrency guarantees. See [CLAUDE.md](CLAUDE.md) for requirements, business rules and phases.
+Intended production URL: https://puranenjenny.dev/shiftflow-demo/ (available once the deployment workflow has run on `main`).
 
-## Tech stack
-React, TypeScript (strict), Vite, plain CSS, localStorage, Vitest, ESLint. No backend.
+## The problem
+When a cleaner is unexpectedly absent, a supervisor has to find out which appointments are affected, who can take them (working hours, other appointments, travel time between customers, workload), contact people one by one and keep track of the answers. ShiftFlow automates the search and the request handling so that the supervisor mostly supervises the result and handles exceptions.
+
+## Workflow and automation
+1. **Absence is registered** (supervisor for anyone, employee for themselves; confirmed in a dialog that shows how many appointments are affected). Overlapping appointments are flagged as needing a substitute.
+2. **Substitutes are computed live** from current data (never stored): suitable employees ranked by daily and weekly workload, travel time and name; employees on a day off (manual alternatives only); unavailable employees with reasons.
+3. **Requests are created automatically** and broadcast to all eligible employees (simulated messaging behind a `MessagingService` interface).
+4. **Employees answer** in their own view: accept or decline (declined requests can be reconsidered while the case is open). Acceptance revalidates availability.
+5. **First valid acceptance wins**: the appointment is reassigned, competing requests become "filled" and the calendars update in both views.
+6. **Exceptions**: if nobody is eligible or everyone declines, the supervisor sees the unfilled appointment with reasons and customer contact details. Requests can be cancelled and re-sent when availability changes (for example after an appointment is moved or cancelled).
+
+Other features: weekly and daily calendar, employee filter, appointment create/edit/cancel with conflict, travel-buffer and break-reminder checks, shared state in localStorage, reset to demo data.
+
+## Architecture and key decisions
+```
+src/
+  domain/      pure business logic: availability, travel and break rules, absences,
+               substitute ranking, request transitions, seed data
+  state/       reducer-based app state and versioned localStorage persistence
+  services/    MessagingService abstraction (in-memory simulation)
+  components/  shared UI (calendar, forms, dialogs, absence and request panels)
+  views/       supervisor and employee views
+```
+- One source of truth for availability (`src/domain/availability.ts`), reused for appointment creation, substitute matching and request acceptance.
+- Business thresholds live in `travelRules.ts`, `breakRules.ts` and `availability.ts`, not in components.
+- Substitute results are derived, not stored, so they always match the current appointments and absences.
+- Reassignment and filling competing requests happen in one reducer action, so duplicate assignment is not possible.
+- Custom lightweight CSS calendar (agenda-style cards) instead of a calendar library; plain CSS; React is the only runtime dependency.
+- Accessibility: semantic HTML, labelled controls, native `<dialog>` with focus return, status shown with text and icons and not by colour alone.
+
+Stack: React, TypeScript (strict), Vite, plain CSS, Vitest, ESLint. No backend.
 
 ## Local development
-Requires Node.js 22.12+ or 24+ (Vitest requires it; see `engines` in `package.json`).
+Requires Node.js 22.12+ or 24+ (see `engines` in `package.json`).
 
 ```bash
 npm install
-npm run dev      # start dev server
-npm run lint     # ESLint
-npm test         # Vitest
-npm run build    # type-check and production build
-npm run preview  # preview the production build
+npm run dev        # development server
+npm run typecheck  # TypeScript
+npm run lint       # ESLint
+npm test           # Vitest
+npm run build      # type-check and production build (base /shiftflow-demo/)
+npm run preview    # serve the production build at http://localhost:4173/shiftflow-demo/
 ```
 
-## Project structure
-```
-src/
-  domain/      types, date helpers, seed data (pure logic)
-  state/       shared app state, reducer, localStorage persistence
-  services/    messaging abstraction
-  components/  shared UI components
-  views/       supervisor and employee views
-  styles/      CSS
-```
+## Testing and verification
+Automated: `npm run typecheck`, `npm run lint`, `npm test` (136 tests covering availability, travel and break rules, absences, substitute matching, request transitions, the state reducer, seed data and text encoding) and `npm run build` all pass locally. GitHub Actions (`.github/workflows/ci.yml`) runs the same checks on pull requests and pushes to `main`; it has not been run on GitHub yet.
 
-## Demo data and persistence
-Seed data is generated relative to the current week (Mon–Sun). Your changes are kept during the same week; when the app is opened in a later week, or the stored data is unreadable, fresh demo data is generated and a notice is shown. State is stored in localStorage under `shiftflow-demo:v1`; "Palauta alkutilaan" resets it (after confirmation).
+Manual browser check of the production build (Chrome driven by an ad-hoc Playwright script that is not part of the repository):
+- Full workflow: absence registration, automatic requests, decline, another employee's acceptance, reassignment, calendar updates in both roles.
+- Exceptions: no-substitute case, candidates appearing live after an availability change, retry, "Hyväksy sittenkin" after a decline.
+- Forms: create appointment (including overlap rejection) and edit appointment; employee absence panel staying open through the confirmation dialog; same-day absence blocked for employees.
+- Keyboard: hour/minute selects, reset dialog (Escape, focus return, confirm).
+- Persistence after reload, reset to a clean state, no horizontal overflow at 360 and 768 px width, no console errors, no corrupted characters.
 
-## Limitations
-- Messaging and employee responses are simulated within a single browser (shared localStorage); nothing is actually sent.
-- Travel buffers are simplified demo assumptions based on districts, not real travel estimates.
+One defect was found and fixed: request feedback shown for one employee remained visible after switching to another employee. A missing favicon request (404) was also removed.
+
+Not covered: browsers other than Chrome, screen-reader testing, full manual Tab-through of every view, and DOM-level component tests.
+
+## Demonstrating the workflow
+Seed data is generated for the current week. The Wednesday scenario below relies on the supervisor being able to register an absence for the current day, so it works from Monday to Wednesday (absences cannot start in the past); on later days use another employee who has appointments today or later.
+
+1. **Supervisor** view: register an absence for *Aino Virtanen* on Wednesday and confirm. "Sijaisten haku" shows two cases:
+   - 08:00–10:00 Kalliolan Toimistotalo: Mika and Joonas are suitable and receive requests.
+   - 13:00–15:00 Kuntosali Voimapiste: no suitable substitute (exception scenario with reasons).
+2. Switch to **Työntekijä** → *Mika Korhonen* and decline. Switch to *Joonas Mäkelä* and accept. The appointment moves to Joonas in both views and Mika's request is closed.
+3. Back in the supervisor view: cancel Joonas's 12:30–16:00 appointment (Päiväkoti Satumetsä). The Vuosaari case now lists Joonas as a candidate; use "Lähetä pyynnöt uudelleen" and answer as Joonas.
+4. Also try: creating an overlapping appointment, registering an absence as an employee (earliest start tomorrow), and "Palauta alkutilaan".
+
+## Deployment
+`.github/workflows/deploy.yml` builds and publishes `dist/` to GitHub Pages from `main` (project site, Vite base `/shiftflow-demo/`). Required repository setting: Settings → Pages → Source: GitHub Actions. Pages on a private repository requires a GitHub plan that supports it. The custom domain is managed outside this repository.
+
+## Known limitations and future improvements
+- Messaging and responses are simulated within a single browser (shared localStorage); there are no real multi-user concurrency guarantees ("first wins" means first processed by the reducer). No expiry timers, notification inbox or decline reasons.
+- The same-day absence rule uses the browser's current date.
+- Working hours are weekly patterns; date-specific working hours cannot be edited (absences act as one-off exceptions).
+- Travel buffers (same location 0, same district 15, different district 30 minutes) and break rules (4 h continuous work, 30 min break) are simplified demo assumptions, not real travel estimates or legal requirements.
 - No authentication; the role switcher is for demonstration only.
-- Working hours are fixed weekly patterns; date-specific working-hour editing is a future improvement (absences cover one-off exceptions).
-- Substitute suggestions update automatically; requests are sent automatically and employees respond in the employee view.
+- Minor findings from the final code review, intentionally left as is: the reducer reads the clock directly when editing or cancelling an appointment; requests of a permanently removed cancelled appointment stay hidden in storage; the absence form keeps the date from when it was opened if the tab stays open past midnight; the request heading is a live region that re-announces on count changes.
+- Local storage validation is structural (types, enums, dates), not a full consistency check; invalid saves are replaced with fresh demo data.
+- Ideas: suggest the next suitable time slot, selectable alternative slots, flexible break planning, DOM component tests, real messaging integration.
