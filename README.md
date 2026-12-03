@@ -1,80 +1,151 @@
 # ShiftFlow
 
-A browser-based demo for scheduling cleaning appointments and handling unexpected employee absences with automated substitute search and simulated replacement requests.
+A browser-based demo for scheduling cleaning appointments and handling unexpected employee absences through automated substitute matching and simulated replacement requests.
 
-**Live demo:** https://puranenjenny.dev/shiftflow-demo/ · Current version: v0.1.0
+**Live demo:** [puranenjenny.dev/shiftflow-demo](https://puranenjenny.dev/shiftflow-demo/)  
+**Version:** v0.1.0
 
-The interface is in Finnish; code and technical documentation are in English. All data is fictional. This is a demo, not an official product.
+The interface is in Finnish, while the source code and technical documentation are in English. All data is fictional. No login is required.
 
-> **Demo guide (Finnish):** a step-by-step demonstration guide (3–5 minute main workflow plus independent scenarios) is in **[DEMO.md](./DEMO.md)**.
+> **Demo guide (Finnish):** [DEMO.md](DEMO.md) provides a step-by-step walkthrough of the main workflow and additional scenarios.
 
 ## The problem
-When a cleaner is unexpectedly absent, a supervisor has to find out which appointments are affected, who can take them (working hours, other appointments, travel time between customers, workload), contact people one by one and keep track of the answers. ShiftFlow automates the search and the request handling so that the supervisor mostly supervises the result and handles exceptions.
+
+When a cleaner is unexpectedly absent, a supervisor needs to identify affected appointments, find available substitutes, contact employees and keep track of their responses.
+
+ShiftFlow automates substitute matching and request handling, allowing supervisors to focus on monitoring the results and resolving exceptions.
 
 ## Workflow and automation
-1. **Absence is registered** (supervisor for anyone, employee for themselves) after a confirmation dialog that shows how many appointments are affected. Overlapping appointments are flagged as needing a substitute.
-2. **Substitutes are computed live** from current data and never stored: suitable employees ranked by daily and weekly workload, travel time and name; employees on a day off (manual alternatives only); unavailable employees with reasons.
-3. **Requests are created automatically** and broadcast to all eligible employees (simulated messaging behind a `MessagingService` interface).
-4. **Employees answer** in their own view. Acceptance revalidates availability; declined requests can be reconsidered while the case is open.
-5. **First valid acceptance wins**: the appointment is reassigned, competing requests become "filled" and both calendars update.
-6. **Exceptions**: if nobody is eligible or everyone declines, the supervisor sees the unfilled appointment with reasons and customer contacts. Requests can be cancelled and re-sent when availability changes.
 
-Also included: weekly and daily calendar with employee filter, appointment create/edit/cancel with overlap, travel-buffer and non-blocking break-reminder checks, automatic selection of the best-ranked available employee in the new-appointment form, shared state in localStorage and a reset-to-demo-data function.
+1. **Absence registration:** Supervisors can register absences for any employee, while employees can register their own. A confirmation dialog shows the number of affected appointments.
+2. **Automatic substitute matching:** Eligible employees are ranked by daily and weekly workload and required travel time. Employees on a day off are shown as manual alternatives, and unavailable employees are listed with reasons.
+3. **Automated replacement requests:** Requests are sent to all eligible employees through a simulated messaging service.
+4. **Employee responses:** Employees can accept or decline requests in their own view. Availability is revalidated upon acceptance. Declined requests can be reconsidered while the case remains open.
+5. **Automatic reassignment:** The first valid acceptance reassigns the appointment, closes competing requests and updates both calendars.
+6. **Exception handling:** If no suitable substitute is found or everyone declines, the supervisor can review the reasons and retry the requests when availability changes.
+
+### Additional features
+
+- Daily and weekly calendars with employee filtering
+- Appointment creation, editing, cancellation and removal of cancelled appointments
+- Overlap prevention and travel-time validation
+- Non-blocking break reminders
+- Automatic selection of the best-ranked available employee when creating an appointment
+- Persistent browser storage and demo data reset
+
+## Technology stack
+
+React, TypeScript (strict mode), Vite, CSS, Vitest, ESLint, GitHub Actions and GitHub Pages.
+
+The application runs entirely in the browser without a backend. React and React DOM are its only runtime dependencies.
 
 ## Architecture and key decisions
-```
-src/
-  domain/      pure business logic: availability, travel and break rules, absences,
-               substitute ranking, request transitions, seed data
-  state/       reducer-based app state and versioned localStorage persistence
-  services/    MessagingService abstraction (in-memory simulation)
-  components/  shared UI (calendar, forms, dialogs, absence and request panels)
-  views/       supervisor and employee views
-```
-- One source of truth for availability (`src/domain/availability.ts`), reused for appointment creation, substitute matching and request acceptance.
-- Business thresholds live in `travelRules.ts`, `breakRules.ts` and `availability.ts`, not in components.
-- Substitute results are derived, not stored, so they always match the current appointments and absences.
-- Reassignment and filling competing requests happen in one reducer action, so within the single-browser simulation a request cannot be accepted twice and no appointment is assigned twice. This is not a multi-user concurrency guarantee.
-- Persisted state is versioned and structurally validated on load; invalid or outdated saves are replaced with fresh demo data and a notice.
-- Custom lightweight CSS calendar (agenda-style cards) instead of a calendar library; plain CSS; React and React DOM are the only runtime dependencies.
-- Accessibility: semantic HTML, labelled controls, native `<dialog>` with focus return, status shown with text and icons rather than colour alone.
 
-Stack: React, TypeScript (strict), Vite, plain CSS, Vitest, ESLint. No backend.
+```text
+src/
+  domain/      Business logic, availability, travel and break rules,
+               absences, substitute ranking, request transitions and seed data
+  state/       Reducer-based application state and versioned persistence
+  services/    MessagingService abstraction
+  components/  Shared UI components, calendars, forms and dialogs
+  views/       Supervisor and employee views
+```
+
+- Business logic is separated from the UI to improve maintainability and testability.
+- Availability validation has a single source of truth in `src/domain/availability.ts`, reused for appointment creation, substitute matching and request acceptance.
+- Business rules and thresholds are defined in dedicated domain modules rather than UI components.
+- Substitute matching results are derived from current data rather than stored separately.
+- Reassignment and closing competing requests are handled in one reducer action, preventing duplicate assignments within the single-browser simulation.
+- Persisted state is versioned and structurally validated. Invalid or outdated data is replaced with fresh demo data.
+- The messaging abstraction allows future integration with external messaging services.
+- A lightweight custom CSS calendar avoids unnecessary dependencies.
+- Accessibility is supported through semantic HTML, labelled controls, keyboard navigation, focus management and status indicators that do not rely on colour alone.
 
 ## Local development
+
 Requires Node.js 22.12+ or 24+ (see `engines` in `package.json`).
 
 ```bash
 npm install
-npm run dev        # development server
-npm run typecheck  # TypeScript
-npm run lint       # ESLint
-npm test           # Vitest
-npm run build      # type-check and production build (base /shiftflow-demo/)
-npm run preview    # serve the production build at http://localhost:4173/shiftflow-demo/
+npm run dev
 ```
 
-## Testing and verification
-Results from the v0.1.0 release review:
-- `npm run typecheck`, `npm run lint`, `npm test` (148 tests) and `npm run build` pass.
-- The tests cover availability, travel and break rules, absences, substitute matching, request transitions, the state reducer, seed data and text encoding. There are also a few component-level tests (App smoke test, appointment details).
-- Lighthouse on the deployed site: Performance, Accessibility, Best Practices and SEO all scored 100 on both desktop and mobile.
-- `npm audit --omit=dev` reported 0 vulnerabilities at the time of review.
-- Manual browser checks of the **production build** (served locally with `npm run preview`): the full substitute workflow, the no-substitute case with retry, forms, persistence after reload, reset, narrow viewports and console errors. The scenarios in [DEMO.md](./DEMO.md) were run this way (before the guide's final wording edits).
-- Checks of the **deployed site**: Lighthouse (above), the main DEMO.md workflow (absence registration and automatic requests) and the footer version and "Demo-ohjeet" link, with no console errors. The remaining DEMO.md scenarios were not repeated on the deployed site.
+### Development and quality checks
 
-Not covered: browsers other than Chrome, screen-reader testing, and DOM-level tests of the interactive components (the interactive flows were checked manually).
+```bash
+npm run typecheck  # TypeScript type checking
+npm run lint       # ESLint
+npm test           # Vitest
+npm run build      # Production build
+npm run preview    # Preview the production build
+```
+
+Production preview: http://localhost:4173/shiftflow-demo/
+
+## Testing and verification
+
+Results from the v0.1.0 release review:
+
+- All 148 automated Vitest tests passed.
+- Type checking, linting and the production build passed.
+- Production dependency audit (`npm audit --omit=dev`) reported zero known vulnerabilities at the time of review.
+- GitHub Actions CI and GitHub Pages deployment completed successfully.
+
+Automated tests cover availability, travel and break rules, absence handling, substitute matching, request transitions, state management, seed data and selected UI components.
+
+### Lighthouse results
+
+Measured on the deployed application:
+
+| Category | Desktop | Mobile |
+| --- | ---: | ---: |
+| Performance | 100 | 100 |
+| Accessibility | 100 | 100 |
+| Best Practices | 100 | 100 |
+| SEO | 100 | 100 |
+
+### Manual testing
+
+The production build was tested in Chrome, covering the documented demo scenarios, exception handling, form validation, keyboard interactions, responsive layouts, persistence and reset functionality.
+
+Absence registration, automatic replacement requests and the documentation link were also checked on the deployed application.
+
+Testing limitations include limited automated UI coverage, no cross-browser testing and no screen-reader testing.
 
 ## Continuous integration and deployment
-- `.github/workflows/ci.yml` runs typecheck, lint, tests and the production build on pull requests and on pushes to `main`.
-- `.github/workflows/deploy.yml` repeats these checks and publishes `dist/` to GitHub Pages from `main` (Vite base `/shiftflow-demo/`). Repository setting required: Settings → Pages → Source: GitHub Actions. The custom domain is configured outside this repository.
 
-## Known limitations and future improvements
-- Messaging and responses are simulated within a single browser (shared localStorage); there are no real multi-user concurrency guarantees ("first wins" means first processed by the reducer). There are no expiry timers, notification inbox or decline reasons.
-- The same-day absence rule uses the browser's current date.
-- Working hours are weekly patterns; date-specific working hours cannot be edited (absences act as one-off exceptions).
-- Travel buffers (same location 0, same district 15, different district 30 minutes) and break rules (4 h continuous work, 30 min break) are simplified demo assumptions, not real travel estimates or legal requirements.
-- No authentication; the role switcher is for demonstration only.
-- Local storage validation is structural (types, enums, dates), not a full consistency check.
-- Minor known issues are listed in [CLAUDE.md](./CLAUDE.md#known-limitations).
-- Ideas: suggest the next suitable time slot, selectable alternative slots, flexible break planning, DOM component tests, real messaging integration.
+The project follows GitHub Flow with feature branches, pull requests and automated quality checks.
+
+- **CI:** `.github/workflows/ci.yml` runs type checking, linting, tests and the production build on pull requests and pushes to `main`.
+- **Deployment:** `.github/workflows/deploy.yml` builds and publishes the application to GitHub Pages from `main`.
+
+The production Vite base path is `/shiftflow-demo/`.
+
+GitHub Pages requires the repository setting **Settings → Pages → Source: GitHub Actions**. The custom domain is configured outside this repository.
+
+## Known limitations
+
+- Messaging, user roles and employee responses are simulated within a single browser using localStorage.
+- There is no backend, authentication or real multi-user concurrency handling.
+- Working hours follow weekly patterns rather than date-specific schedules.
+- Same-day absence validation uses the browser's current date.
+- Travel buffers and break rules are simplified demo assumptions, not actual travel estimates or legal requirements.
+- Replacement requests do not expire automatically.
+- Persisted data validation is structural rather than a full consistency check.
+
+Additional technical limitations are documented in [CLAUDE.md](CLAUDE.md#known-limitations).
+
+## Future improvements
+
+- Backend, database, authentication and role-based access control
+- Integration with workforce management and messaging systems
+- Realistic travel-time estimation using a routing API
+- Automatic suggestions for suitable alternative appointment times
+- Date-specific working hours and flexible break planning
+- Expanded automated UI and cross-browser testing
+
+## Development documentation
+
+- [DEMO.md](DEMO.md) – Finnish demonstration guide
+- [CLAUDE.md](CLAUDE.md) – Project instructions and detailed business rules
+- [.github/agents](.github/agents/) – Custom AI agent definitions for code review, security auditing and test development
