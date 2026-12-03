@@ -17,7 +17,7 @@ Voit kokeilla sovelluksen toimintoja vapaasti ja haluamassasi järjestyksessä. 
 
 Alla olevat esimerkit perustuvat alkuperäisiin esimerkkitietoihin. Voit tarvittaessa palauttaa ne valitsemalla **Palauta alkutilaan**.
 
-## 1. Automaattinen sijaisjärjestely
+## 1. Automaattinen sijaisjärjestely ( 3 - 5 min)
 
 Tässä esimerkissä kokeillaan automaattista sijaisten etsimistä, sijaispyyntöihin vastaamista ja tilannetta, jossa sopivaa sijaista ei löydy.
 
@@ -39,8 +39,9 @@ Sijaispyynnöt lähetetään automaattisesti sopiville työntekijöille. Sovellu
 ### Vastaa sijaispyyntöihin
 
 1. Vaihda työntekijän näkymään ja valitse **Mika Korhonen**. Hylkää sijaispyyntö.
-2. Vaihda työntekijäksi **Joonas Mäkelä** ja hyväksy pyyntö.
-3. Palaa esihenkilön näkymään.
+2. Vaihda esihenkilön näkymään ja tarkista Kalliolan Toimistotalon sijaisten haku.
+3. Vaihda työntekijän näkymään ja työntekijäksi **Joonas Mäkelä** ja hyväksy pyyntö.
+4. Palaa esihenkilön näkymään.
 
 Kalliolan siivouskäynti on nyt siirtynyt Joonakselle ja kalenterit ovat päivittyneet automaattisesti.
 
@@ -49,7 +50,7 @@ Kalliolan siivouskäynti on nyt siirtynyt Joonakselle ja kalenterit ovat päivit
 Kuntosali Voimapisteen käynnille ei vielä löytynyt sijaista. Käytettävyyden esteet näkyvät kohdassa **Ei käytettävissä**.
 
 1. Siirry kalenterissa ensi viikolle.
-2. Peruuta Joonaksen keskiviikon käynti Päiväkoti Satumetsässä klo 12:30–16:00.
+2. Peruuta Joonaksen keskiviikon käynti Päiväkoti Satumetsässä klo 12:30–16:00 kalenterista aikaa klikkaamalla ja valitsemalla **Peruuta käynti**.
 3. Joonas näkyy nyt sopivana sijaisena. Valitse **Lähetä pyynnöt uudelleen**.
 4. Vaihda Joonaksen työntekijänäkymään ja hyväksy uusi sijaispyyntö.
 
@@ -65,9 +66,9 @@ Kokeile seuraavia kellonaikoja:
 
 | Kellonaika | Odotettu tulos |
 | --- | --- |
-| 12:00–14:00 | Joonas valitaan automaattisesti. Mikan siirtymäaika ei riitä. |
-| 12:30–14:30 | Myös Mika on käytettävissä. |
 | 09:00–11:00 | Kukaan ei ole käytettävissä, eikä käyntiä voi lisätä. |
+| 12:00–14:00 | Joonas valitaan automaattisesti. Mikan siirtymäaika ei riitä. |
+| 12:30–14:30 | Myös Mika on käytettävissä. Valitse Mika, jolloin näkyviin tulee taukomuistutus. Muistutus ei estä käynnin lisäämistä. |
 | 21:00–22:00 | Ajankohta on kaikkien työvuorojen ulkopuolella. |
 
 Työntekijöiden käytettävyys ja varausasteet päivittyvät valintojen muuttuessa.
@@ -77,12 +78,6 @@ Työntekijöiden käytettävyys ja varausasteet päivittyvät valintojen muuttue
 1. Lisää Hymykaaren käynti klo 12:30–14:30 Joonakselle.
 2. Avaa käynti kalenterista, muuta päättymisajaksi 15:00 ja tallenna muutokset.
 3. Kokeile tämän jälkeen käynnin peruuttamista ja poistamista kalenterista.
-
-### Taukomuistutus
-
-Kokeile lisätä käynti Asianajotoimisto Lakipolkuun ensi viikon torstaille klo 10:30–12:30.
-
-Ainon kohdalla näkyy muistutus riittävän tauon järjestämisestä. Muistutus ei estä käynnin lisäämistä.
 
 ## 3. Muita kokeiltavia toimintoja
 
@@ -97,12 +92,6 @@ Käynti siirtyy Mikalle ja Joonaksen pyyntö sulkeutuu.
 Palauta sovellus alkutilaan ja ilmoita Ainon poissaolo ensimmäisen esimerkin mukaisesti. Valitse esihenkilön näkymässä Kalliolan käynnin kohdalta **Peruuta sijaispyynnöt**.
 
 Tarkista perutut pyynnöt työntekijän näkymässä ja kokeile niiden lähettämistä uudelleen esihenkilön näkymästä.
-
-### Osittainen poissaolo
-
-Ilmoita esihenkilön näkymässä Mikalle poissaolo ensi viikon torstaille klo 09:00–11:00.
-
-Sovellus tunnistaa poissaolon kanssa päällekkäisen siivouskäynnin ja käynnistää sijaishaun. Vapaapäivällä olevat työntekijät näytetään erikseen mahdollista yhteydenottoa varten.
 
 ### Työntekijän oma poissaolo
 
